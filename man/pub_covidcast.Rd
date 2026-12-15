@@ -19,7 +19,7 @@ pub_covidcast(
 )
 }
 \arguments{
-\item{source}{string. The data source to query (see:
+\item{source}{string. The Epidata API source identifier to query (see:
 \url{https://cmu-delphi.github.io/delphi-epidata/api/covidcast_signals.html}).}
 
 \item{signals}{string. The signals to query from a specific source (see:
@@ -53,11 +53,18 @@ See the "Data Versioning" section for details.}
 to \code{fetch()}. See \code{fetch_args_list()} for details.}
 }
 \value{
-\code{\link[tibble:tibble]{tibble::tibble}}
+A \code{\link[tibble:tibble]{tibble::tibble}} with one row per observation: one location at
+one time (and, for versioned data, one issue). The columns are the
+fields the endpoint returns; the API documentation linked at the top of
+the page describes what each one contains. The \code{fetch_args} argument
+controls the parsing, e.g. \code{fields} restricts the columns.
 }
 \description{
-This is a V4 endpoint. Starting in October 2026, it is tentatively
-deprecated in favor of the V5 API. The new API can be accessed via the
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}}
+
+This is a V3/V4 endpoint. \strong{As of September 22, 2026, the V3 and V4 APIs no
+longer receive new data.} They still serve the historical data they already
+have, but current data is only added to the V5 API, accessed via the
 \code{\link[=epidata_snapshot]{epidata_snapshot()}}, \code{\link[=epidata_archive]{epidata_archive()}}, and \code{\link[=epidata_meta]{epidata_meta()}} functions.
 For more details on the changes, refer to \code{vignette("migration-guide")},
 and visit the \href{https://cmu-delphi.github.io/delphi-epidata/api/v5_signals.html}{V5 signals documentation}
@@ -65,9 +72,12 @@ to see which sources are currently available.
 
 API docs: \url{https://cmu-delphi.github.io/delphi-epidata/api/covidcast_signals.html}
 
-The primary endpoint for fetching COVID-19 data, providing access to a wide
-variety of signals from a wide variety of sources. See the API documentation
-link above for more. Delphi's \href{https://delphi.cmu.edu/covidcast/}{COVIDcast public dashboard} is powered by this endpoint.
+Despite its name, this was Delphi's primary endpoint for much more than COVID-19
+data: it also served influenza, wastewater, hospitalization, survey, and other
+signals from a wide variety of sources. See the API documentation link above
+for more. Delphi's \href{https://delphi.cmu.edu/covidcast/}{COVIDcast public dashboard} is powered by this endpoint.
+Use \code{\link[=covidcast_epidata]{covidcast_epidata()}} to list the sources and signals it holds, and
+\code{vignette("migration-guide")} to find their V5 equivalents.
 }
 \section{Data Versioning}{
 
@@ -87,12 +97,6 @@ returned.
 
 See \code{vignette("versioned-data")} for details and more ways to specify
 versioned data.
-}
-
-\section{See also}{
-
-For example queries showing how to discover signals and build calls,
-see \code{vignette("signal-discovery", package = "epidatr")}.
 }
 
 \examples{
@@ -117,6 +121,6 @@ pub_covidcast(
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-\code{\link[=pub_covidcast_meta]{pub_covidcast_meta()}}, \code{\link[=covidcast_epidata]{covidcast_epidata()}}, \code{\link[=epirange]{epirange()}}
+\code{\link[=pub_covidcast_meta]{pub_covidcast_meta()}}, \code{\link[=covidcast_epidata]{covidcast_epidata()}}, \code{\link[=epirange]{epirange()}}, \code{vignette("signal-discovery")}
 }
 \keyword{endpoint}

@@ -1,4 +1,113 @@
+# epidatr 1.5.0
+
+## Breaking changes
+
+Several inputs that used to return empty or wrong results without explanation
+now raise an error.
+
+- R >= 4.1.0 and httr2 >= 1.2.0 are now required.
+- `fetch_args_list(return_empty = TRUE)` now errors on truncated responses and
+  generic API errors instead of returning (and caching) partial data (#384).
+- `epidata_snapshot()` and `epidata_archive()` error on a `reference_time` or
+  `report_time` filter with more than 128 terms. Use one `epirange()` and filter
+  locally (#291).
+- V5 time filters and `pub_covid_hosp_facility()` reject epiweeks that don't
+  exist, such as `202453`, which used to roll over into the next year (#475).
+- `epidata_snapshot()` and `epidata_aux()` error on a `snapshot_date` they can't
+  format, instead of sending `snapshot_date=NA`.
+- Timesets error when they mix day and week values (#400), and week-only
+  parameters such as `epiweeks` in `pub_flusurv()` error on dates (#278).
+- `pub_covidcast()`, `pvt_twitter()`, and `pub_wiki()` error when time values
+  don't match `time_type` (#286, #400).
+- `pub_paho_dengue()` errors when given both `issues` and `lag` (#397).
+- `fetch_args_list()` rejects a `reference_week_day` outside 1 to 7.
+
+## New features
+
+- New `epidata_nowcast_snapshot()`, `epidata_nowcast_archive()`,
+  `epidata_nowcast_meta()`, and `epidata_nowcast_runs()` fetch Delphi's
+  nowcasts and their model registry from the V5 `nowcast/` endpoints.
+- `fetch_args_list()` gains `access_key` (or the `DELPHI_EPIDATA_ACCESS_KEY`
+  environment variable) for restricted sources in the V5 endpoints (#477). When
+  the API refuses a restricted source, the error says whether to set a key, fix
+  a rejected one, or ask for access.
+- `epidata_snapshot()`, `epidata_archive()`, and `epidata()` filter `geo_values`
+  and `reference_time` on the server (cmu-delphi/cast-api#110).
+- New `epidatr.max_retry_wait` option (default 60 seconds). A request the API
+  asks to retry later than this fails right away, instead of hanging for up to
+  two hours during maintenance. A 429 is retried only if the API says when.
+- `cache_info()` reports `enabled`, `n_entries`, and `size_mb`, and works when
+  the cache is off.
+
+## Caching
+
+- V5 queries are now cached for fixed past versions: a `snapshot_date`, or a
+  `report_time` range that ends, at least two days ago. Latest snapshots,
+  open-ended archives, and calls with `limit` are not cached. A cached nowcast
+  for the `"recommended"` artifact is used only while the API's default
+  artifacts stay the same, which costs one metadata request per read.
+- The cache stores unparsed responses and includes the epidatr version in the
+  key, so calls with `fields` can now be cached. Existing entries are ignored
+  and re-fetched.
+- `set_cache()` rejects a max age or size that isn't positive (#396), turns the
+  cache off when it can't use the directory, and no longer prompts in
+  non-interactive sessions (#401).
+- The `cache_recent_data` warning now fires (#385). `refresh_cache = TRUE`, a
+  non-default `reference_week_day`, and `return_empty = TRUE` no longer write
+  wrong cache entries (#388).
+
+## Errors and warnings
+
+- Argument errors are classed `cli` errors, such as `epidatr__invalid_timeset`
+  and `epidatr__exclusive_args`, instead of plain `stop()` calls (#206, #222).
+- Malformed or non-JSON responses raise `epidatr__malformed_envelope` or
+  `epidatr__unparseable_response` (#389, #390).
+- Classic endpoints warn when a response lacks a column they promise
+  (`epidatr__dropped_meta_fields`, #391).
+- Unknown categorical values warn and become extra factor levels instead of
+  `NA` (#392).
+- `epidata_aux()` warns when rows have no matching aux row.
+- A 429 on a request without an API key points to `?save_api_key` (#294), and
+  `print.epidata_call()` redacts the auth key (#386).
+
+## Patches
+
+- Epiweek `reference_time` and `report_time` filters cover whole weeks, Sunday
+  to Saturday. Ranges used to drop their last week.
+- The 414 (URI too long) fallback to POST works (#393).
+- `issues = NULL` together with `lag`, or the reverse, no longer errors (#398).
+- `epidata_aux(snapshot_date = "latest")` uses today's UTC date.
+- `report_time` values the API returns as a bare date parse as `Date` instead of
+  `NA`.
+- V5 timestamps with fractional seconds or a `+00` offset parse as `POSIXct`
+  instead of being cut to a `Date`.
+- Comma-joined `signals` and `geo_type` ignore surrounding whitespace and empty
+  items (#407).
+- `fetch_args_list(disable_data_frame_parsing = TRUE)` works again.
+- Failed requests no longer print a stray "Timing stopped at" line.
+
+## Documentation
+
+- Rename `?cast_api_queries` to `?v5_api_queries` and use "V5 API" consistently
+  across documentation and messages.
+- Vignettes: fixed the reporting-lag example, the `pub_dengue_nowcast()` dates,
+  and the revision-history plot, and re-rendered all of them.
+- `?timeset` has examples and no longer claims a list of ranges works (#203,
+  #399).
+- `?set_cache` has a table of cache environment variables and names them
+  correctly (#198, #394).
+- Each endpoint's `@return` says what a row represents (#204), and the reference
+  page describes its groups in more detail (#238).
+- `fill_method` values are documented as `"source"`, `"ave"`, and `"zero"`.
+- The `?epidata_call` example no longer makes a live request (#406), and help
+  pages no longer show "See also" twice.
+
 # epidatr 1.4.0
+
+## Deprecations
+
+- The V4 Epidata API is deprecated and stopped receiving new data on **September 22, 2026**. Legacy `pub_*` and `pvt_*` endpoints continue to serve historical data for unmigrated sources, while all active datasets are now served by V5 endpoints (`epidata_snapshot()`, `epidata_archive()`, `epidata_aux()`, and `epidata_meta()`). Updated the `pub_*`/`pvt_*` V4 warnings, function documentation, README, and `vignette("migration-guide")` to reflect the completed transition.
+- Endpoints that were previously deprecated and remain available for historical reference (`pvt_cdc()`, `pub_covid_hosp_facility_lookup()`, `pub_covid_hosp_facility()`, `pub_covid_hosp_state_timeseries()`, `pub_delphi()`, `pub_dengue_nowcast()`, `pvt_dengue_sensors()`, `pub_ecdc_ili()`, `pub_gft()`, `pvt_ght()`, `pub_kcdc_ili()`, `pvt_meta_norostat()`, `pub_nidss_dengue()`, `pub_nidss_flu()`, `pvt_norostat()`, `pub_nowcast()`, `pub_paho_dengue()`, `pvt_sensors()`, `pvt_twitter()`, and `pub_wiki()`) now inherit a corresponding deprecation description with a deprecation badge in their documentation.
 
 ## Documentation
 
@@ -6,7 +115,7 @@
 
 ## Patches
 
-- API errors now surface the server's actual message for both the V4 (classic) and V5 (cast) APIs.
+- API errors now surface the server's actual message for both the V4 (classic) and V5 APIs.
 
 ## Changes
 - `epidata_snapshot()` and `epidata_archive()` now send multiple `signals` 
@@ -17,7 +126,7 @@
 - `epidata_archive()` and `epidata_aux()`: passing a bare date or the `"="`
   operator to `report_time` now errors. Use a comparison operator (e.g.
   `"<2025-01-01"`) or an `epirange()` instead.
-- The cast-API's `report_time` column and the `report_time_range` in
+- The V5 API's `report_time` column and the `report_time_range` in
   `epidata_meta()` are now UTC timestamps (e.g. `2025-10-16T13:45:00Z`)
   rather than dates, so `report_time` now parses to a `POSIXct`. `report_time` and `snapshot_date` filters also accept a UTC
   timestamp string (with a trailing `Z`) or a `POSIXt`, in addition to a bare
@@ -28,20 +137,14 @@
   for retrieving auxiliary data as it appeared on a specific date. Mutually
   exclusive with `report_time`.
 - `epidata_archive()` and `epidata_aux()`: `epirange()` values for `report_time`
-  are now filtered server-side using the cast-API's inclusive range syntax; the
+  are now filtered server-side using the V5 API's inclusive range syntax; the
   local lower-bound filter has been removed.
 - `fetch_args_list()` gains a `limit` argument, capping the number of rows the
-  cast-API returns for `epidata_snapshot()`, `epidata_archive()`,
+  V5 API returns for `epidata_snapshot()`, `epidata_archive()`,
   `epidata_aux()`, and `epidata()`. Defaults to `NULL` (no limit); `-1` has the
   same effect. The underlying query has no stable sort order, so `limit` does
   not guarantee the same rows (or count) across repeated calls. Use it only to
   preview or debug a query, not as a real filter.
-- `fetch_args_list()` gains a `limit` argument, capping the number of rows
-  the cast-API returns for `epidata_snapshot()`, `epidata_archive()`,
-  `epidata_aux()`, and `epidata()`. Defaults to `NULL` (no limit); `-1` has
-  the same effect. The underlying query has no stable sort order, so `limit`
-  does not guarantee the same rows (or count) across repeated calls. Use it
-  only to preview or debug a query, not as a real filter.
 
 
 # epidatr 1.3.0
@@ -67,7 +170,7 @@
   `vignette("migration-guide")` for the full list.
 
 ## Patches
-- `epidata_snapshot()` and `epidata_archive()` now issue one request per signal instead of joining `signals` with a comma, which the cast-API server silently matched against nothing (#354).
+- `epidata_snapshot()` and `epidata_archive()` now issue one request per signal instead of joining `signals` with a comma, which the V5 API server silently matched against nothing (#354).
 - `epidata_archive(report_time = ...)` now sends the `report_time_query` API parameter; the server renamed it from `version_query`, which it now rejects.
 - Add a migration guide vignette (`vignette("migration-guide")`) mapping `pub_covidcast` arguments and columns to the new `epidata_snapshot`/`epidata_archive` functions, and update the README and pkgdown reference to lead with the new API.
 - Parse `ci_lower` and `ci_upper` data columns for some signals.

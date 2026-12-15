@@ -18,9 +18,9 @@ influenza, COVID-19, and other diseases from official government sources
 such as the [Centers for Disease Control and Prevention
 (CDC)](https://www.cdc.gov/) and [Google
 Trends](https://console.cloud.google.com/marketplace/product/bigquery-public-datasets/covid19-search-trends),
-and private partners such as [Meta](https://www.meta.com/about/) and [Change
-Healthcare](https://business.optum.com/en/?src=chc). To learn more about
-the Meta partnership, check out [this
+and private partners such as [Meta](https://www.meta.com/about/) and
+[Change Healthcare](https://business.optum.com/en/?src=chc). To learn
+more about the Meta partnership, check out [this
 article](https://delphi.cmu.edu/blog/2020/08/26/covid-19-symptom-surveys-through-facebook/).
 It is built and maintained by the Carnegie Mellon University [Delphi
 Research Group](https://delphi.cmu.edu/).
@@ -88,20 +88,21 @@ flu <- epidata_snapshot(
   geo_type = "state"
 )
 flu
-#> # A tibble: 10,506 × 7
-#>    signal        report_time geo_type geo_value fill_method reference_time value
-#>    <chr>         <date>      <chr>    <chr>     <chr>       <date>         <dbl>
-#>  1 pct_ed_visit… 2026-06-26  state    ak        source      2022-10-01     0.140
-#>  2 pct_ed_visit… 2026-06-26  state    ak        source      2022-10-08     0.240
-#>  3 pct_ed_visit… 2026-06-26  state    ak        source      2022-10-15     0.320
-#>  4 pct_ed_visit… 2026-06-26  state    ak        source      2022-10-22     0.760
-#>  5 pct_ed_visit… 2026-06-26  state    ak        source      2022-10-29     1.16 
-#>  6 pct_ed_visit… 2026-06-26  state    ak        source      2022-11-05     1.94 
-#>  7 pct_ed_visit… 2026-06-26  state    ak        source      2022-11-12     3.73 
-#>  8 pct_ed_visit… 2026-06-26  state    ak        source      2022-11-19     6.82 
-#>  9 pct_ed_visit… 2026-06-26  state    ak        source      2022-11-26     8.67 
-#> 10 pct_ed_visit… 2026-06-26  state    ak        source      2022-12-03     9.85 
-#> # ℹ 10,496 more rows
+#> # A tibble: 11,167 × 7
+#>    signal      report_time         geo_type geo_value fill_method reference_time
+#>    <chr>       <dttm>              <chr>    <chr>     <chr>       <date>        
+#>  1 pct_ed_vis… 2024-05-03 12:00:00 state    de        source      2024-03-02    
+#>  2 pct_ed_vis… 2024-05-03 12:00:00 state    ks        source      2024-03-23    
+#>  3 pct_ed_vis… 2024-05-03 12:00:00 state    mn        source      2022-10-29    
+#>  4 pct_ed_vis… 2024-05-03 12:00:00 state    mn        source      2024-03-30    
+#>  5 pct_ed_vis… 2024-05-03 12:00:00 state    mt        source      2022-12-10    
+#>  6 pct_ed_vis… 2024-05-03 12:00:00 state    nm        source      2024-03-02    
+#>  7 pct_ed_vis… 2024-05-03 12:00:00 state    nv        source      2024-01-27    
+#>  8 pct_ed_vis… 2024-05-03 12:00:00 state    nv        source      2024-02-03    
+#>  9 pct_ed_vis… 2024-05-03 12:00:00 state    pa        source      2024-03-23    
+#> 10 pct_ed_vis… 2024-05-03 12:00:00 state    ut        source      2024-01-06    
+#> # ℹ 11,157 more rows
+#> # ℹ 1 more variable: value <dbl>
 ```
 
 This is just a glimpse of what `epidatr` can do. See the
@@ -113,21 +114,23 @@ full list of functions and their arguments.
 
 ## Which endpoint has my data?
 
-The Delphi Epidata API has three generations of endpoints, and this
-package has client functions for all of them:
+The Delphi Epidata API provides access through three generations of
+endpoints:
 
-- **v5 (current):** `epidata_snapshot()`, `epidata_archive()`, and
-  `epidata_meta()`. Start here; sources are moving to v5 one at a time.
-- **v4 (covidcast):** `pub_covidcast()`. Still carries the sources that
-  have not moved to v5 yet.
-- **v3 (legacy):** the many other `pub_*` functions
-  (e.g. `pub_fluview()`, `pub_gft()`), one per dataset. Most of these
-  datasets are static or no longer updated; they remain available for
-  historical work.
+- **V5 sources** serve active surveillance data through
+  `epidata_snapshot()`, `epidata_archive()`, and `epidata_meta()`.
+- **V4 endpoint** `pub_covidcast()` (despite the name, it also held flu,
+  wastewater, and other non-COVID signals) is deprecated and stopped
+  receiving new data on September 22, 2026. It remains available to
+  query historical data ingested before that date.
+- **V3 legacy endpoints** (such as `pub_fluview()`, `pub_gft()`, and
+  `pub_wiki()`) cover specific datasets that are static or no longer
+  updated. Some stopped receiving new data on September 22, 2026 when
+  active sources moved to V5, while others stopped updating earlier.
 
-If you have existing `pub_covidcast()` code, see
+If you have existing `pub_covidcast()` or legacy V3 endpoint code, see
 `vignette("migration-guide")` for the argument and column mapping to the
-v5 functions.
+V5 functions.
 
 ## Migrating from covidcast and to the V5 API
 
@@ -139,20 +142,18 @@ keep in mind:
   deprecated and superseded by `epidatr`, which is a complete rewrite
   offering better speed, reliability, and broader endpoint support.
 - From V3/V4 endpoints to the V5 API. Within `epidatr`,
-  `pub_covidcast()` and other V3/V4 endpoints are being deprecated as of
-  October 2026. See the [migration
-  guide](https://cmu-delphi.github.io/epidatr/articles/migration-guide.html)
+  `pub_covidcast()` and other V3/V4 endpoints are deprecated as of
+  September 22, 2026. See the [Migration to V5
+  Guide](https://cmu-delphi.github.io/epidatr/articles/migration-guide.html)
   (or `vignette("migration-guide")`). New code should use the current V5
   functions (`epidata_snapshot()`, `epidata_archive()`, and
-  `epidata_meta()`), reserving `pub_covidcast()` only for sources that
-  have not yet transitioned.
+  `epidata_meta()`).
 
-## Get updates
+## Get help and updates
 
-**You should consider subscribing to the [API mailing
-list](https://lists.andrew.cmu.edu/mailman/listinfo/delphi-covidcast-api)**
-to be notified of package updates, new data sources, corrections, and
-more.
+For questions, bug reports, data source suggestions, API key requests,
+or to join the mailing list, see the [Delphi contact
+page](https://delphi.cmu.edu/contact/).
 
 ## Usage terms and citation
 

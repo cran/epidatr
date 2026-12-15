@@ -48,8 +48,9 @@ overflow: visible;
 }
 </style>
 <style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
 pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
 pre > code.sourceCode > span:empty { height: 1.2em; }
 .sourceCode { overflow: visible; }
 code.sourceCode > span { color: inherit; text-decoration: inherit; }
@@ -356,9 +357,12 @@ authentication).</p>
 surveillance data.</p>
 <div id="online-documentation-and-epiportal" class="section level3">
 <h3>Online documentation and EpiPortal</h3>
-<p>The online documentation lists all data sources and signals available
-through the <a href="https://cmu-delphi.github.io/delphi-epidata/api/v5_signals.html">Delphi
-V5 API</a>.</p>
+<p>The online documentation lists all Epidata API sources and signals
+available through the <a href="https://cmu-delphi.github.io/delphi-epidata/api/v5_signals.html">Delphi
+V5 API</a>. In the Epidata API, a source is Delphi’s standardized
+dataset identifier (for example, <code>nssp</code> or
+<code>fluview_ilinet</code>), which is distinct from the original data
+provider that supplies the underlying data (such as the CDC).</p>
 <p>For an interactive visual exploration, the <a href="https://delphi.cmu.edu/epiportal/">Delphi EpiPortal</a> lets you
 filter sources and signals by disease, pathogen, geography, and date
 range, view live preview charts, and copy query code.</p>
@@ -372,8 +376,15 @@ range, view live preview charts, and copy query code.</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>meta <span class="ot">&lt;-</span> <span class="fu">epidata_meta</span>()</span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a></span>
 <span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="fu">names</span>(meta)</span>
-<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="co">#&gt; [1] &quot;nssp&quot;    &quot;nhsn&quot;    &quot;pophive&quot; &quot;nwss&quot;   </span></span>
-<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="co">#&gt;  [ reached &#39;max&#39; / getOption(&quot;max.print&quot;) -- omitted 11 entries ]</span></span></code></pre></div>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="co">#&gt;  [1] &quot;nssp&quot;                         &quot;nhsn&quot;                        </span></span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="co">#&gt;  [3] &quot;pophive&quot;                      &quot;nwss&quot;                        </span></span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a><span class="co">#&gt;  [5] &quot;claims_outpatient&quot;            &quot;claims_inpatient&quot;            </span></span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a><span class="co">#&gt;  [7] &quot;nickel_beta&quot;                  &quot;vha_respiratory_cases&quot;       </span></span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a><span class="co">#&gt;  [9] &quot;vha_respiratory_vaccinations&quot; &quot;sleepcycle&quot;                  </span></span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a><span class="co">#&gt; [11] &quot;nchs_mortality&quot;               &quot;rvdss&quot;                       </span></span>
+<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a><span class="co">#&gt; [13] &quot;fluview_ilinet&quot;               &quot;fluview_resp_lab_clinical&quot;   </span></span>
+<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a><span class="co">#&gt; [15] &quot;fluview_resp_lab_ph&quot;          &quot;flusurv&quot;                     </span></span>
+<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a><span class="co">#&gt; [17] &quot;nrevss&quot;</span></span></code></pre></div>
 <p>Called with <code>source = ...</code>, it reports that source’s
 available signals, supported geographic levels, reference date ranges,
 and version history:</p>
@@ -381,29 +392,32 @@ and version history:</p>
 <span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="co"># all the fields available for this source</span></span>
 <span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="fu">names</span>(nssp_meta)</span>
-<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="co">#&gt; [1] &quot;report_time_range&quot;    &quot;reference_time_range&quot; &quot;signals&quot;             </span></span>
-<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="co">#&gt; [4] &quot;geo_types&quot;           </span></span>
-<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="co">#&gt;  [ reached &#39;max&#39; / getOption(&quot;max.print&quot;) -- omitted 4 entries ]</span></span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="co">#&gt; [1] &quot;report_time_range&quot;    &quot;reference_time_range&quot; &quot;latest_update&quot;       </span></span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="co">#&gt; [4] &quot;signals&quot;              &quot;geo_types&quot;            &quot;key_columns&quot;         </span></span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="co">#&gt; [7] &quot;extra_key_columns&quot;    &quot;value_columns&quot;        &quot;column_types&quot;</span></span>
 <span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a></span>
 <span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>nssp_meta<span class="sc">$</span>signals <span class="co"># available signal names</span></span>
-<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a><span class="co">#&gt; [1] &quot;pct_ed_visits_ari&quot;       &quot;pct_ed_visits_combined&quot; </span></span>
-<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a><span class="co">#&gt; [3] &quot;pct_ed_visits_covid&quot;     &quot;pct_ed_visits_influenza&quot;</span></span>
-<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a><span class="co">#&gt;  [ reached &#39;max&#39; / getOption(&quot;max.print&quot;) -- omitted 5 entries ]</span></span>
-<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a>nssp_meta<span class="sc">$</span>geo_types <span class="co"># supported geography levels</span></span>
-<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a><span class="co">#&gt; [1] &quot;census_division&quot; &quot;census_region&quot;   &quot;county&quot;          &quot;hhs&quot;            </span></span>
-<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a><span class="co">#&gt;  [ reached &#39;max&#39; / getOption(&quot;max.print&quot;) -- omitted 5 entries ]</span></span>
-<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a>nssp_meta<span class="sc">$</span>reference_time_range <span class="co"># earliest/latest reference_time available</span></span>
-<span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a><span class="co">#&gt; $latest</span></span>
-<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a><span class="co">#&gt; [1] &quot;2026-09-12&quot;</span></span>
-<span id="cb2-19"><a href="#cb2-19" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb2-20"><a href="#cb2-20" tabindex="-1"></a><span class="co">#&gt; $first</span></span>
-<span id="cb2-21"><a href="#cb2-21" tabindex="-1"></a><span class="co">#&gt; [1] &quot;2022-10-01&quot;</span></span>
-<span id="cb2-22"><a href="#cb2-22" tabindex="-1"></a>nssp_meta<span class="sc">$</span>report_time_range <span class="co"># earliest/latest report_time (publication date) available</span></span>
-<span id="cb2-23"><a href="#cb2-23" tabindex="-1"></a><span class="co">#&gt; $latest</span></span>
-<span id="cb2-24"><a href="#cb2-24" tabindex="-1"></a><span class="co">#&gt; [1] &quot;2026-09-16T00:00:00&quot;</span></span>
-<span id="cb2-25"><a href="#cb2-25" tabindex="-1"></a><span class="co">#&gt; </span></span>
-<span id="cb2-26"><a href="#cb2-26" tabindex="-1"></a><span class="co">#&gt; $first</span></span>
-<span id="cb2-27"><a href="#cb2-27" tabindex="-1"></a><span class="co">#&gt; [1] &quot;2024-04-18T00:00:00&quot;</span></span></code></pre></div>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a><span class="co">#&gt; [1] &quot;pct_ed_visits_ari&quot;                &quot;pct_ed_visits_combined&quot;          </span></span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a><span class="co">#&gt; [3] &quot;pct_ed_visits_covid&quot;              &quot;pct_ed_visits_influenza&quot;         </span></span>
+<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a><span class="co">#&gt; [5] &quot;pct_ed_visits_rsv&quot;                &quot;smoothed_pct_ed_visits_combined&quot; </span></span>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a><span class="co">#&gt; [7] &quot;smoothed_pct_ed_visits_covid&quot;     &quot;smoothed_pct_ed_visits_influenza&quot;</span></span>
+<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a><span class="co">#&gt; [9] &quot;smoothed_pct_ed_visits_rsv&quot;</span></span>
+<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a>nssp_meta<span class="sc">$</span>geo_types <span class="co"># supported geography levels</span></span>
+<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a><span class="co">#&gt; [1] &quot;census_division&quot; &quot;census_region&quot;   &quot;county&quot;          &quot;hhs&quot;            </span></span>
+<span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a><span class="co">#&gt; [5] &quot;hrr&quot;             &quot;hsa_nci&quot;         &quot;msa&quot;             &quot;nation&quot;         </span></span>
+<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a><span class="co">#&gt; [9] &quot;state&quot;</span></span>
+<span id="cb2-19"><a href="#cb2-19" tabindex="-1"></a>nssp_meta<span class="sc">$</span>reference_time_range <span class="co"># earliest/latest reference_time available</span></span>
+<span id="cb2-20"><a href="#cb2-20" tabindex="-1"></a><span class="co">#&gt; $latest</span></span>
+<span id="cb2-21"><a href="#cb2-21" tabindex="-1"></a><span class="co">#&gt; [1] &quot;2026-10-31&quot;</span></span>
+<span id="cb2-22"><a href="#cb2-22" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb2-23"><a href="#cb2-23" tabindex="-1"></a><span class="co">#&gt; $first</span></span>
+<span id="cb2-24"><a href="#cb2-24" tabindex="-1"></a><span class="co">#&gt; [1] &quot;2022-10-01&quot;</span></span>
+<span id="cb2-25"><a href="#cb2-25" tabindex="-1"></a>nssp_meta<span class="sc">$</span>report_time_range <span class="co"># earliest/latest report_time (publication date) available</span></span>
+<span id="cb2-26"><a href="#cb2-26" tabindex="-1"></a><span class="co">#&gt; $latest</span></span>
+<span id="cb2-27"><a href="#cb2-27" tabindex="-1"></a><span class="co">#&gt; [1] &quot;2026-11-04T12:00:00Z&quot;</span></span>
+<span id="cb2-28"><a href="#cb2-28" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb2-29"><a href="#cb2-29" tabindex="-1"></a><span class="co">#&gt; $first</span></span>
+<span id="cb2-30"><a href="#cb2-30" tabindex="-1"></a><span class="co">#&gt; [1] &quot;2024-04-18T12:00:00Z&quot;</span></span></code></pre></div>
 <p>You can also convert the metadata into a tabular summary to search
 across all sources using <code>dplyr</code>:</p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>signals_df <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(</span>
@@ -419,14 +433,14 @@ across all sources using <code>dplyr</code>:</p>
 <span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="co"># Search for signals related to influenza</span></span>
 <span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a>signals_df <span class="sc">%&gt;%</span></span>
 <span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="fu">grepl</span>(<span class="st">&quot;flu&quot;</span>, signals, <span class="at">ignore.case =</span> <span class="cn">TRUE</span>))</span>
-<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="co">#&gt; # A tibble: 31 × 3</span></span>
-<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a><span class="co">#&gt;   source signals                             geo_types                          </span></span>
-<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;  &lt;chr&gt;                               &lt;chr&gt;                              </span></span>
-<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a><span class="co">#&gt; 1 nssp   pct_ed_visits_influenza             census_division, census_region, co…</span></span>
-<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a><span class="co">#&gt; 2 nssp   smoothed_pct_ed_visits_influenza    census_division, census_region, co…</span></span>
-<span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a><span class="co">#&gt; 3 nhsn   confirmed_admissions_flu_ew         census_division, census_region, hh…</span></span>
-<span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a><span class="co">#&gt; 4 nhsn   hosprep_confirmed_admissions_flu_ew census_division, census_region, hh…</span></span>
-<span id="cb3-21"><a href="#cb3-21" tabindex="-1"></a><span class="co">#&gt; # ℹ 27 more rows</span></span></code></pre></div>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="co">#&gt; # A tibble: 133 × 3</span></span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a><span class="co">#&gt;   source signals                                               geo_types        </span></span>
+<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;  &lt;chr&gt;                                                 &lt;chr&gt;            </span></span>
+<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a><span class="co">#&gt; 1 nssp   pct_ed_visits_influenza                               census_division,…</span></span>
+<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a><span class="co">#&gt; 2 nssp   smoothed_pct_ed_visits_influenza                      census_division,…</span></span>
+<span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a><span class="co">#&gt; 3 nhsn   abs_chg_hosprep_pct_confirmed_admissions_flu_adult_ew census_division,…</span></span>
+<span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a><span class="co">#&gt; 4 nhsn   abs_chg_hosprep_pct_confirmed_admissions_flu_ew       census_division,…</span></span>
+<span id="cb3-21"><a href="#cb3-21" tabindex="-1"></a><span class="co">#&gt; # ℹ 129 more rows</span></span></code></pre></div>
 </div>
 <div id="example-queries-for-v5-sources" class="section level3">
 <h3>Example queries for V5 sources</h3>
@@ -445,77 +459,79 @@ for a general introduction to the package and its functions, and
 <span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>  <span class="at">reference_time =</span> <span class="fu">epirange</span>(<span class="st">&quot;2024-10-01&quot;</span>, <span class="st">&quot;2024-10-15&quot;</span>)</span>
 <span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>)</span>
 <span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a><span class="co">#&gt; # A tibble: 4 × 7</span></span>
-<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="co">#&gt;   signal        report_time geo_type geo_value fill_method reference_time  value</span></span>
-<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;         &lt;date&gt;      &lt;chr&gt;    &lt;chr&gt;     &lt;chr&gt;       &lt;date&gt;          &lt;dbl&gt;</span></span>
-<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a><span class="co">#&gt; 1 pct_ed_visit… 2026-06-26  state    ca        source      2024-10-05     0.140 </span></span>
-<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a><span class="co">#&gt; 2 pct_ed_visit… 2026-06-26  state    ca        source      2024-10-12     0.140 </span></span>
-<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a><span class="co">#&gt; 3 pct_ed_visit… 2026-06-26  state    pa        source      2024-10-05     0.0500</span></span>
-<span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a><span class="co">#&gt; 4 pct_ed_visit… 2026-06-26  state    pa        source      2024-10-12     0.0700</span></span>
-<span id="cb4-16"><a href="#cb4-16" tabindex="-1"></a></span>
-<span id="cb4-17"><a href="#cb4-17" tabindex="-1"></a><span class="co"># NHSN: Confirmed hospital admissions, for multiple signals at once</span></span>
-<span id="cb4-18"><a href="#cb4-18" tabindex="-1"></a><span class="fu">epidata_snapshot</span>(</span>
-<span id="cb4-19"><a href="#cb4-19" tabindex="-1"></a>  <span class="at">source =</span> <span class="st">&quot;nhsn&quot;</span>,</span>
-<span id="cb4-20"><a href="#cb4-20" tabindex="-1"></a>  <span class="at">signals =</span> <span class="fu">c</span>(<span class="st">&quot;confirmed_admissions_flu_ew&quot;</span>, <span class="st">&quot;confirmed_admissions_covid_ew&quot;</span>),</span>
-<span id="cb4-21"><a href="#cb4-21" tabindex="-1"></a>  <span class="at">geo_type =</span> <span class="st">&quot;state&quot;</span>,</span>
-<span id="cb4-22"><a href="#cb4-22" tabindex="-1"></a>  <span class="at">geo_values =</span> <span class="st">&quot;pa&quot;</span>,</span>
-<span id="cb4-23"><a href="#cb4-23" tabindex="-1"></a>  <span class="at">reference_time =</span> <span class="fu">epirange</span>(<span class="st">&quot;2024-10-01&quot;</span>, <span class="st">&quot;2024-10-21&quot;</span>)</span>
-<span id="cb4-24"><a href="#cb4-24" tabindex="-1"></a>)</span>
-<span id="cb4-25"><a href="#cb4-25" tabindex="-1"></a><span class="co">#&gt; # A tibble: 6 × 7</span></span>
-<span id="cb4-26"><a href="#cb4-26" tabindex="-1"></a><span class="co">#&gt;   signal         report_time geo_type geo_value fill_method reference_time value</span></span>
-<span id="cb4-27"><a href="#cb4-27" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;          &lt;date&gt;      &lt;chr&gt;    &lt;chr&gt;     &lt;chr&gt;       &lt;date&gt;         &lt;dbl&gt;</span></span>
-<span id="cb4-28"><a href="#cb4-28" tabindex="-1"></a><span class="co">#&gt; 1 confirmed_adm… 2026-06-26  state    pa        source      2024-10-19        45</span></span>
-<span id="cb4-29"><a href="#cb4-29" tabindex="-1"></a><span class="co">#&gt; 2 confirmed_adm… 2026-06-26  state    pa        source      2024-10-12        15</span></span>
-<span id="cb4-30"><a href="#cb4-30" tabindex="-1"></a><span class="co">#&gt; 3 confirmed_adm… 2026-06-26  state    pa        source      2024-10-05       468</span></span>
-<span id="cb4-31"><a href="#cb4-31" tabindex="-1"></a><span class="co">#&gt; 4 confirmed_adm… 2026-06-26  state    pa        source      2024-10-19         6</span></span>
-<span id="cb4-32"><a href="#cb4-32" tabindex="-1"></a><span class="co">#&gt; # ℹ 2 more rows</span></span>
-<span id="cb4-33"><a href="#cb4-33" tabindex="-1"></a></span>
-<span id="cb4-34"><a href="#cb4-34" tabindex="-1"></a><span class="co"># POPHIVE: Outpatient COVID-19 emergency visits, for a single exact reference date</span></span>
-<span id="cb4-35"><a href="#cb4-35" tabindex="-1"></a><span class="fu">epidata_snapshot</span>(</span>
-<span id="cb4-36"><a href="#cb4-36" tabindex="-1"></a>  <span class="at">source =</span> <span class="st">&quot;pophive&quot;</span>,</span>
-<span id="cb4-37"><a href="#cb4-37" tabindex="-1"></a>  <span class="at">signals =</span> <span class="st">&quot;covid_pct_ed&quot;</span>,</span>
-<span id="cb4-38"><a href="#cb4-38" tabindex="-1"></a>  <span class="at">geo_type =</span> <span class="st">&quot;state&quot;</span>,</span>
-<span id="cb4-39"><a href="#cb4-39" tabindex="-1"></a>  <span class="at">geo_values =</span> <span class="st">&quot;pa&quot;</span>,</span>
-<span id="cb4-40"><a href="#cb4-40" tabindex="-1"></a>  <span class="at">reference_time =</span> <span class="st">&quot;2024-10-05&quot;</span></span>
-<span id="cb4-41"><a href="#cb4-41" tabindex="-1"></a>)</span>
-<span id="cb4-42"><a href="#cb4-42" tabindex="-1"></a><span class="co">#&gt; # A tibble: 7 × 8</span></span>
-<span id="cb4-43"><a href="#cb4-43" tabindex="-1"></a><span class="co">#&gt;   signal     report_time geo_type geo_value fill_method reference_time age_group</span></span>
-<span id="cb4-44"><a href="#cb4-44" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;      &lt;date&gt;      &lt;chr&gt;    &lt;chr&gt;     &lt;chr&gt;       &lt;date&gt;         &lt;chr&gt;    </span></span>
-<span id="cb4-45"><a href="#cb4-45" tabindex="-1"></a><span class="co">#&gt; 1 covid_pct… 2026-08-14  state    pa        source      2024-10-05     &lt;1       </span></span>
-<span id="cb4-46"><a href="#cb4-46" tabindex="-1"></a><span class="co">#&gt; 2 covid_pct… 2026-08-14  state    pa        source      2024-10-05     1-4      </span></span>
-<span id="cb4-47"><a href="#cb4-47" tabindex="-1"></a><span class="co">#&gt; 3 covid_pct… 2026-08-14  state    pa        source      2024-10-05     18-49    </span></span>
-<span id="cb4-48"><a href="#cb4-48" tabindex="-1"></a><span class="co">#&gt; 4 covid_pct… 2026-08-14  state    pa        source      2024-10-05     50-64    </span></span>
-<span id="cb4-49"><a href="#cb4-49" tabindex="-1"></a><span class="co">#&gt; # ℹ 3 more rows</span></span>
-<span id="cb4-50"><a href="#cb4-50" tabindex="-1"></a><span class="co">#&gt; # ℹ 1 more variable: value &lt;dbl&gt;</span></span>
-<span id="cb4-51"><a href="#cb4-51" tabindex="-1"></a></span>
-<span id="cb4-52"><a href="#cb4-52" tabindex="-1"></a><span class="co"># NWSS: Wastewater SARS-CoV-2 concentrations, for a set of specific dates rather than a range</span></span>
-<span id="cb4-53"><a href="#cb4-53" tabindex="-1"></a><span class="fu">epidata_snapshot</span>(</span>
-<span id="cb4-54"><a href="#cb4-54" tabindex="-1"></a>  <span class="at">source =</span> <span class="st">&quot;nwss&quot;</span>,</span>
-<span id="cb4-55"><a href="#cb4-55" tabindex="-1"></a>  <span class="at">signals =</span> <span class="st">&quot;covid_avg_conc&quot;</span>,</span>
-<span id="cb4-56"><a href="#cb4-56" tabindex="-1"></a>  <span class="at">geo_type =</span> <span class="st">&quot;sewershed&quot;</span>,</span>
-<span id="cb4-57"><a href="#cb4-57" tabindex="-1"></a>  <span class="at">geo_values =</span> <span class="st">&quot;128&quot;</span>,</span>
-<span id="cb4-58"><a href="#cb4-58" tabindex="-1"></a>  <span class="at">reference_time =</span> <span class="fu">c</span>(<span class="st">&quot;2024-12-03&quot;</span>, <span class="st">&quot;2024-12-10&quot;</span>)</span>
-<span id="cb4-59"><a href="#cb4-59" tabindex="-1"></a>)</span>
-<span id="cb4-60"><a href="#cb4-60" tabindex="-1"></a><span class="co">#&gt; # A tibble: 2 × 10</span></span>
-<span id="cb4-61"><a href="#cb4-61" tabindex="-1"></a><span class="co">#&gt;   signal   report_time geo_type geo_value fill_method reference_time nwss_source</span></span>
-<span id="cb4-62"><a href="#cb4-62" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;    &lt;date&gt;      &lt;chr&gt;    &lt;chr&gt;     &lt;chr&gt;       &lt;date&gt;         &lt;chr&gt;      </span></span>
-<span id="cb4-63"><a href="#cb4-63" tabindex="-1"></a><span class="co">#&gt; 1 covid_a… 2026-06-26  sewersh… 128       source      2024-12-03     CDC_Verily </span></span>
-<span id="cb4-64"><a href="#cb4-64" tabindex="-1"></a><span class="co">#&gt; 2 covid_a… 2026-06-26  sewersh… 128       source      2024-12-10     CDC_Verily </span></span>
-<span id="cb4-65"><a href="#cb4-65" tabindex="-1"></a><span class="co">#&gt; # ℹ 3 more variables: sample_index &lt;chr&gt;, pcr_target &lt;chr&gt;, value &lt;dbl&gt;</span></span>
-<span id="cb4-66"><a href="#cb4-66" tabindex="-1"></a></span>
-<span id="cb4-67"><a href="#cb4-67" tabindex="-1"></a><span class="co"># Archive: Revision history for a single reference date, using a comparison</span></span>
-<span id="cb4-68"><a href="#cb4-68" tabindex="-1"></a><span class="co"># operator on report_time instead of an epirange()</span></span>
-<span id="cb4-69"><a href="#cb4-69" tabindex="-1"></a><span class="fu">epidata_archive</span>(</span>
-<span id="cb4-70"><a href="#cb4-70" tabindex="-1"></a>  <span class="at">source =</span> <span class="st">&quot;nssp&quot;</span>,</span>
-<span id="cb4-71"><a href="#cb4-71" tabindex="-1"></a>  <span class="at">signals =</span> <span class="st">&quot;pct_ed_visits_influenza&quot;</span>,</span>
-<span id="cb4-72"><a href="#cb4-72" tabindex="-1"></a>  <span class="at">geo_type =</span> <span class="st">&quot;state&quot;</span>,</span>
-<span id="cb4-73"><a href="#cb4-73" tabindex="-1"></a>  <span class="at">geo_values =</span> <span class="st">&quot;pa&quot;</span>,</span>
-<span id="cb4-74"><a href="#cb4-74" tabindex="-1"></a>  <span class="at">reference_time =</span> <span class="st">&quot;2024-12-07&quot;</span>,</span>
-<span id="cb4-75"><a href="#cb4-75" tabindex="-1"></a>  <span class="at">report_time =</span> <span class="st">&quot;&lt;2024-12-15&quot;</span></span>
-<span id="cb4-76"><a href="#cb4-76" tabindex="-1"></a>)</span>
-<span id="cb4-77"><a href="#cb4-77" tabindex="-1"></a><span class="co">#&gt; # A tibble: 1 × 7</span></span>
-<span id="cb4-78"><a href="#cb4-78" tabindex="-1"></a><span class="co">#&gt;   signal         report_time geo_type geo_value fill_method reference_time value</span></span>
-<span id="cb4-79"><a href="#cb4-79" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;          &lt;date&gt;      &lt;chr&gt;    &lt;chr&gt;     &lt;chr&gt;       &lt;date&gt;         &lt;dbl&gt;</span></span>
-<span id="cb4-80"><a href="#cb4-80" tabindex="-1"></a><span class="co">#&gt; 1 pct_ed_visits… 2024-12-13  state    pa        source      2024-12-07     0.550</span></span></code></pre></div>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="co">#&gt;   signal       report_time         geo_type geo_value fill_method reference_time</span></span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;        &lt;dttm&gt;              &lt;chr&gt;    &lt;chr&gt;     &lt;chr&gt;       &lt;date&gt;        </span></span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a><span class="co">#&gt; 1 pct_ed_visi… 2024-11-08 12:00:00 state    pa        source      2024-10-05    </span></span>
+<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a><span class="co">#&gt; 2 pct_ed_visi… 2024-11-08 12:00:00 state    pa        source      2024-10-12    </span></span>
+<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a><span class="co">#&gt; 3 pct_ed_visi… 2024-11-08 12:00:00 state    ca        source      2024-10-05    </span></span>
+<span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a><span class="co">#&gt; 4 pct_ed_visi… 2025-03-21 12:00:00 state    ca        source      2024-10-12    </span></span>
+<span id="cb4-16"><a href="#cb4-16" tabindex="-1"></a><span class="co">#&gt; # ℹ 1 more variable: value &lt;dbl&gt;</span></span>
+<span id="cb4-17"><a href="#cb4-17" tabindex="-1"></a></span>
+<span id="cb4-18"><a href="#cb4-18" tabindex="-1"></a><span class="co"># NHSN: Confirmed hospital admissions, for multiple signals at once</span></span>
+<span id="cb4-19"><a href="#cb4-19" tabindex="-1"></a><span class="fu">epidata_snapshot</span>(</span>
+<span id="cb4-20"><a href="#cb4-20" tabindex="-1"></a>  <span class="at">source =</span> <span class="st">&quot;nhsn&quot;</span>,</span>
+<span id="cb4-21"><a href="#cb4-21" tabindex="-1"></a>  <span class="at">signals =</span> <span class="fu">c</span>(<span class="st">&quot;confirmed_admissions_flu_ew&quot;</span>, <span class="st">&quot;confirmed_admissions_covid_ew&quot;</span>),</span>
+<span id="cb4-22"><a href="#cb4-22" tabindex="-1"></a>  <span class="at">geo_type =</span> <span class="st">&quot;state&quot;</span>,</span>
+<span id="cb4-23"><a href="#cb4-23" tabindex="-1"></a>  <span class="at">geo_values =</span> <span class="st">&quot;pa&quot;</span>,</span>
+<span id="cb4-24"><a href="#cb4-24" tabindex="-1"></a>  <span class="at">reference_time =</span> <span class="fu">epirange</span>(<span class="st">&quot;2024-10-01&quot;</span>, <span class="st">&quot;2024-10-21&quot;</span>)</span>
+<span id="cb4-25"><a href="#cb4-25" tabindex="-1"></a>)</span>
+<span id="cb4-26"><a href="#cb4-26" tabindex="-1"></a><span class="co">#&gt; # A tibble: 6 × 7</span></span>
+<span id="cb4-27"><a href="#cb4-27" tabindex="-1"></a><span class="co">#&gt;   signal report_time         geo_type geo_value fill_method reference_time value</span></span>
+<span id="cb4-28"><a href="#cb4-28" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;  &lt;dttm&gt;              &lt;chr&gt;    &lt;chr&gt;     &lt;chr&gt;       &lt;date&gt;         &lt;dbl&gt;</span></span>
+<span id="cb4-29"><a href="#cb4-29" tabindex="-1"></a><span class="co">#&gt; 1 confi… 2024-11-19 12:00:00 state    pa        source      2024-10-12        15</span></span>
+<span id="cb4-30"><a href="#cb4-30" tabindex="-1"></a><span class="co">#&gt; 2 confi… 2024-11-19 12:00:00 state    pa        source      2024-10-05        61</span></span>
+<span id="cb4-31"><a href="#cb4-31" tabindex="-1"></a><span class="co">#&gt; 3 confi… 2025-01-24 12:00:00 state    pa        source      2024-10-19         6</span></span>
+<span id="cb4-32"><a href="#cb4-32" tabindex="-1"></a><span class="co">#&gt; 4 confi… 2025-02-05 12:00:00 state    pa        source      2024-10-19        45</span></span>
+<span id="cb4-33"><a href="#cb4-33" tabindex="-1"></a><span class="co">#&gt; # ℹ 2 more rows</span></span>
+<span id="cb4-34"><a href="#cb4-34" tabindex="-1"></a></span>
+<span id="cb4-35"><a href="#cb4-35" tabindex="-1"></a><span class="co"># POPHIVE: Outpatient COVID-19 emergency visits, for a single exact reference date</span></span>
+<span id="cb4-36"><a href="#cb4-36" tabindex="-1"></a><span class="fu">epidata_snapshot</span>(</span>
+<span id="cb4-37"><a href="#cb4-37" tabindex="-1"></a>  <span class="at">source =</span> <span class="st">&quot;pophive&quot;</span>,</span>
+<span id="cb4-38"><a href="#cb4-38" tabindex="-1"></a>  <span class="at">signals =</span> <span class="st">&quot;covid_pct_ed&quot;</span>,</span>
+<span id="cb4-39"><a href="#cb4-39" tabindex="-1"></a>  <span class="at">geo_type =</span> <span class="st">&quot;state&quot;</span>,</span>
+<span id="cb4-40"><a href="#cb4-40" tabindex="-1"></a>  <span class="at">geo_values =</span> <span class="st">&quot;pa&quot;</span>,</span>
+<span id="cb4-41"><a href="#cb4-41" tabindex="-1"></a>  <span class="at">reference_time =</span> <span class="st">&quot;2024-10-05&quot;</span></span>
+<span id="cb4-42"><a href="#cb4-42" tabindex="-1"></a>)</span>
+<span id="cb4-43"><a href="#cb4-43" tabindex="-1"></a><span class="co">#&gt; # A tibble: 7 × 8</span></span>
+<span id="cb4-44"><a href="#cb4-44" tabindex="-1"></a><span class="co">#&gt;   signal       report_time         geo_type geo_value fill_method reference_time</span></span>
+<span id="cb4-45"><a href="#cb4-45" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;        &lt;dttm&gt;              &lt;chr&gt;    &lt;chr&gt;     &lt;chr&gt;       &lt;date&gt;        </span></span>
+<span id="cb4-46"><a href="#cb4-46" tabindex="-1"></a><span class="co">#&gt; 1 covid_pct_ed 2026-10-09 12:00:00 state    pa        source      2024-10-05    </span></span>
+<span id="cb4-47"><a href="#cb4-47" tabindex="-1"></a><span class="co">#&gt; 2 covid_pct_ed 2026-10-23 12:00:00 state    pa        source      2024-10-05    </span></span>
+<span id="cb4-48"><a href="#cb4-48" tabindex="-1"></a><span class="co">#&gt; 3 covid_pct_ed 2026-10-23 12:00:00 state    pa        source      2024-10-05    </span></span>
+<span id="cb4-49"><a href="#cb4-49" tabindex="-1"></a><span class="co">#&gt; 4 covid_pct_ed 2026-10-23 12:00:00 state    pa        source      2024-10-05    </span></span>
+<span id="cb4-50"><a href="#cb4-50" tabindex="-1"></a><span class="co">#&gt; # ℹ 3 more rows</span></span>
+<span id="cb4-51"><a href="#cb4-51" tabindex="-1"></a><span class="co">#&gt; # ℹ 2 more variables: age_group &lt;chr&gt;, value &lt;dbl&gt;</span></span>
+<span id="cb4-52"><a href="#cb4-52" tabindex="-1"></a></span>
+<span id="cb4-53"><a href="#cb4-53" tabindex="-1"></a><span class="co"># NWSS: Wastewater SARS-CoV-2 concentrations, for a set of specific dates rather than a range</span></span>
+<span id="cb4-54"><a href="#cb4-54" tabindex="-1"></a><span class="fu">epidata_snapshot</span>(</span>
+<span id="cb4-55"><a href="#cb4-55" tabindex="-1"></a>  <span class="at">source =</span> <span class="st">&quot;nwss&quot;</span>,</span>
+<span id="cb4-56"><a href="#cb4-56" tabindex="-1"></a>  <span class="at">signals =</span> <span class="st">&quot;covid_avg_conc&quot;</span>,</span>
+<span id="cb4-57"><a href="#cb4-57" tabindex="-1"></a>  <span class="at">geo_type =</span> <span class="st">&quot;sewershed&quot;</span>,</span>
+<span id="cb4-58"><a href="#cb4-58" tabindex="-1"></a>  <span class="at">geo_values =</span> <span class="st">&quot;128&quot;</span>,</span>
+<span id="cb4-59"><a href="#cb4-59" tabindex="-1"></a>  <span class="at">reference_time =</span> <span class="fu">c</span>(<span class="st">&quot;2024-12-03&quot;</span>, <span class="st">&quot;2024-12-10&quot;</span>)</span>
+<span id="cb4-60"><a href="#cb4-60" tabindex="-1"></a>)</span>
+<span id="cb4-61"><a href="#cb4-61" tabindex="-1"></a><span class="co">#&gt; # A tibble: 2 × 10</span></span>
+<span id="cb4-62"><a href="#cb4-62" tabindex="-1"></a><span class="co">#&gt;   signal       report_time         geo_type geo_value fill_method reference_time</span></span>
+<span id="cb4-63"><a href="#cb4-63" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;        &lt;dttm&gt;              &lt;chr&gt;    &lt;chr&gt;     &lt;chr&gt;       &lt;date&gt;        </span></span>
+<span id="cb4-64"><a href="#cb4-64" tabindex="-1"></a><span class="co">#&gt; 1 covid_avg_c… 2026-06-26 12:00:00 sewersh… 128       source      2024-12-03    </span></span>
+<span id="cb4-65"><a href="#cb4-65" tabindex="-1"></a><span class="co">#&gt; 2 covid_avg_c… 2026-06-26 12:00:00 sewersh… 128       source      2024-12-10    </span></span>
+<span id="cb4-66"><a href="#cb4-66" tabindex="-1"></a><span class="co">#&gt; # ℹ 4 more variables: nwss_source &lt;chr&gt;, sample_index &lt;chr&gt;, pcr_target &lt;chr&gt;,</span></span>
+<span id="cb4-67"><a href="#cb4-67" tabindex="-1"></a><span class="co">#&gt; #   value &lt;dbl&gt;</span></span>
+<span id="cb4-68"><a href="#cb4-68" tabindex="-1"></a></span>
+<span id="cb4-69"><a href="#cb4-69" tabindex="-1"></a><span class="co"># Archive: Revision history for a single reference date, using a comparison</span></span>
+<span id="cb4-70"><a href="#cb4-70" tabindex="-1"></a><span class="co"># operator on report_time instead of an epirange()</span></span>
+<span id="cb4-71"><a href="#cb4-71" tabindex="-1"></a><span class="fu">epidata_archive</span>(</span>
+<span id="cb4-72"><a href="#cb4-72" tabindex="-1"></a>  <span class="at">source =</span> <span class="st">&quot;nssp&quot;</span>,</span>
+<span id="cb4-73"><a href="#cb4-73" tabindex="-1"></a>  <span class="at">signals =</span> <span class="st">&quot;pct_ed_visits_influenza&quot;</span>,</span>
+<span id="cb4-74"><a href="#cb4-74" tabindex="-1"></a>  <span class="at">geo_type =</span> <span class="st">&quot;state&quot;</span>,</span>
+<span id="cb4-75"><a href="#cb4-75" tabindex="-1"></a>  <span class="at">geo_values =</span> <span class="st">&quot;pa&quot;</span>,</span>
+<span id="cb4-76"><a href="#cb4-76" tabindex="-1"></a>  <span class="at">reference_time =</span> <span class="st">&quot;2024-12-07&quot;</span>,</span>
+<span id="cb4-77"><a href="#cb4-77" tabindex="-1"></a>  <span class="at">report_time =</span> <span class="st">&quot;&lt;2024-12-15&quot;</span></span>
+<span id="cb4-78"><a href="#cb4-78" tabindex="-1"></a>)</span>
+<span id="cb4-79"><a href="#cb4-79" tabindex="-1"></a><span class="co">#&gt; # A tibble: 1 × 7</span></span>
+<span id="cb4-80"><a href="#cb4-80" tabindex="-1"></a><span class="co">#&gt;   signal report_time         geo_type geo_value fill_method reference_time value</span></span>
+<span id="cb4-81"><a href="#cb4-81" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;  &lt;dttm&gt;              &lt;chr&gt;    &lt;chr&gt;     &lt;chr&gt;       &lt;date&gt;         &lt;dbl&gt;</span></span>
+<span id="cb4-82"><a href="#cb4-82" tabindex="-1"></a><span class="co">#&gt; 1 pct_e… 2024-12-13 12:00:00 state    pa        source      2024-12-07     0.550</span></span></code></pre></div>
 </div>
 </div>
 <div id="migrating-endpoints" class="section level2">
@@ -524,18 +540,18 @@ for a general introduction to the package and its functions, and
 <code>pub_covidcast()</code>, <code>pub_covidcast_meta()</code>,
 <code>pub_fluview()</code>, <code>pub_fluview_clinical()</code>,
 <code>pub_fluview_meta()</code>, <code>pub_flusurv()</code>, and
-<code>pub_meta()</code> are transitioning to V5. Starting in October
-2026, these V4 functions are tentatively deprecated in favor of V5:
-their historical data will remain available for at least a year, but new
-ingestion will end. <code>covidcast_epidata()</code>, which describes
-them, is not being retired outright, but will only keep describing
-frozen historical data once a source’s V4 ingestion stops.</p>
+<code>pub_meta()</code> are deprecated as of September 22, 2026, and no
+longer receive new data. They continue to serve historical data ingested
+before that date. All active surveillance datasets are now served by V5
+endpoints. <code>covidcast_epidata()</code>, which describes them,
+remains available to inspect metadata for these frozen historical
+sources.</p>
 <div id="exploring-legacy-covidcast-sources-with-covidcast_epidata" class="section level3">
 <h3>Exploring legacy COVIDcast sources with
 <code>covidcast_epidata()</code></h3>
-<p>For datasets still queried through the legacy
+<p>For datasets still queried through the legacy V4
 <code>pub_covidcast()</code> function, <code>covidcast_epidata()</code>
-describes all available COVIDcast data sources and signals:</p>
+describes all available COVIDcast API sources and signals:</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>covid_sources <span class="ot">&lt;-</span> <span class="fu">covidcast_epidata</span>()</span>
 <span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="fu">head</span>(covid_sources<span class="sc">$</span>sources, <span class="at">n =</span> <span class="dv">2</span>)</span>
 <span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="co">#&gt; $chng</span></span>
@@ -568,8 +584,17 @@ type <code>covid_sources$source$</code> and wait for the tab completion
 popup. You will be able to browse the list of data sources. Without tab
 completion, list them directly:</p>
 <div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="fu">names</span>(covid_sources<span class="sc">$</span>sources)</span>
-<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="co">#&gt; [1] &quot;chng&quot;          &quot;covid-act-now&quot; &quot;doctor-visits&quot; &quot;fb-survey&quot;    </span></span>
-<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="co">#&gt;  [ reached &#39;max&#39; / getOption(&quot;max.print&quot;) -- omitted 18 entries ]</span></span></code></pre></div>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="co">#&gt;  [1] &quot;chng&quot;                               &quot;covid-act-now&quot;                     </span></span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="co">#&gt;  [3] &quot;doctor-visits&quot;                      &quot;fb-survey&quot;                         </span></span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="co">#&gt;  [5] &quot;google-symptoms&quot;                    &quot;hhs&quot;                               </span></span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="co">#&gt;  [7] &quot;hospital-admissions&quot;                &quot;indicator-combination-cases-deaths&quot;</span></span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a><span class="co">#&gt;  [9] &quot;jhu-csse&quot;                           &quot;safegraph-weekly&quot;                  </span></span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a><span class="co">#&gt; [11] &quot;usa-facts&quot;                          &quot;ght&quot;                               </span></span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a><span class="co">#&gt; [13] &quot;google-survey&quot;                      &quot;indicator-combination-nmf&quot;         </span></span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a><span class="co">#&gt; [15] &quot;safegraph-daily&quot;                    &quot;nchs-mortality&quot;                    </span></span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a><span class="co">#&gt; [17] &quot;dsew-cpr&quot;                           &quot;nssp&quot;                              </span></span>
+<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a><span class="co">#&gt; [19] &quot;nhsn&quot;                               &quot;beta_google_symptoms&quot;              </span></span>
+<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a><span class="co">#&gt; [21] &quot;beta_nssp&quot;                          &quot;beta_nssp_github&quot;</span></span></code></pre></div>
 <p>You can also look at all the signals available across sources:</p>
 <div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>covid_sources<span class="sc">$</span>signals</span>
 <span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="co">#&gt; # A tibble: 520 × 3</span></span>
@@ -586,8 +611,8 @@ popup. You will be able to type the name of signals and have the
 autocomplete feature select them from the list for you. In the
 tab-completion popup, signal names are prefixed with the name of the
 data source for filtering convenience.</p>
-<p>Note that some signal names have dashes in them, so to access them we
-rely on the backtick operator:</p>
+<p>Some signal names contain dashes, so you must enclose them in
+backticks to access them by name:</p>
 <div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>covid_sources<span class="sc">$</span>signals<span class="sc">$</span><span class="st">`</span><span class="at">fb-survey:smoothed_cli</span><span class="st">`</span></span>
 <span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="co">#&gt; [1] &quot;COVID-Like Symptoms (Unweighted 7-day average)&quot;</span></span>
 <span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="co">#&gt; [1] &quot;fb-survey:smoothed_cli&quot;</span></span>
@@ -595,8 +620,9 @@ rely on the backtick operator:</p>
 </div>
 <div id="example-legacy-query" class="section level3">
 <h3>Example legacy query</h3>
-<p>Legacy endpoints remain accessible while their sources
-transition:</p>
+<p>The legacy V4 endpoint <code>pub_covidcast()</code> is deprecated as
+of September 22, 2026, but remains accessible to query historical
+data:</p>
 <div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="fu">pub_covidcast</span>(</span>
 <span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>  <span class="at">source =</span> <span class="st">&quot;fb-survey&quot;</span>,</span>
 <span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>  <span class="at">signals =</span> <span class="st">&quot;smoothed_accept_covid_vaccine&quot;</span>,</span>
@@ -605,16 +631,25 @@ transition:</p>
 <span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>  <span class="at">time_values =</span> <span class="fu">epirange</span>(<span class="dv">20201221</span>, <span class="dv">20201225</span>),</span>
 <span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a>  <span class="at">geo_values =</span> <span class="st">&quot;pa&quot;</span></span>
 <span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a>)</span>
-<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a><span class="co">#&gt; # A tibble: 5 × 15</span></span>
-<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a><span class="co">#&gt;   geo_value signal     source geo_type time_type time_value direction issue     </span></span>
-<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;      &lt;chr&gt;  &lt;fct&gt;    &lt;fct&gt;     &lt;date&gt;         &lt;dbl&gt; &lt;date&gt;    </span></span>
-<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a><span class="co">#&gt; 1 pa        smoothed_… fb-su… state    day       2020-12-21        NA 2020-12-22</span></span>
-<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a><span class="co">#&gt; 2 pa        smoothed_… fb-su… state    day       2020-12-22        NA 2020-12-23</span></span>
-<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a><span class="co">#&gt; 3 pa        smoothed_… fb-su… state    day       2020-12-23        NA 2020-12-24</span></span>
-<span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a><span class="co">#&gt; 4 pa        smoothed_… fb-su… state    day       2020-12-24        NA 2020-12-25</span></span>
-<span id="cb9-16"><a href="#cb9-16" tabindex="-1"></a><span class="co">#&gt; # ℹ 1 more row</span></span>
-<span id="cb9-17"><a href="#cb9-17" tabindex="-1"></a><span class="co">#&gt; # ℹ 7 more variables: lag &lt;dbl&gt;, missing_value &lt;dbl&gt;, missing_stderr &lt;dbl&gt;,</span></span>
-<span id="cb9-18"><a href="#cb9-18" tabindex="-1"></a><span class="co">#&gt; #   missing_sample_size &lt;dbl&gt;, value &lt;dbl&gt;, stderr &lt;dbl&gt;, sample_size &lt;dbl&gt;</span></span></code></pre></div>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a><span class="co">#&gt; Warning: `pub_covidcast()` uses the V4 Epidata API.</span></span>
+<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a><span class="co">#&gt; ℹ As of September 22, 2026, V4 no longer receives new data. It still serves the</span></span>
+<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a><span class="co">#&gt;   historical data it already has, but for current data you must use the V5</span></span>
+<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a><span class="co">#&gt;   endpoints (`epidata_snapshot()`, `epidata_archive()`, `epidata_meta()`) with</span></span>
+<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a><span class="co">#&gt;   an up-to-date epidatr (and epiprocess, if you use it).</span></span>
+<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a><span class="co">#&gt; ℹ See `vignette(&quot;migration-guide&quot;)` (or</span></span>
+<span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a><span class="co">#&gt;   &lt;https://cmu-delphi.github.io/epidatr/articles/migration-guide.html&gt;) for the</span></span>
+<span id="cb9-16"><a href="#cb9-16" tabindex="-1"></a><span class="co">#&gt;   endpoint, argument, and column mapping.</span></span>
+<span id="cb9-17"><a href="#cb9-17" tabindex="-1"></a><span class="co">#&gt; This warning is displayed once every 8 hours.</span></span>
+<span id="cb9-18"><a href="#cb9-18" tabindex="-1"></a><span class="co">#&gt; # A tibble: 5 × 15</span></span>
+<span id="cb9-19"><a href="#cb9-19" tabindex="-1"></a><span class="co">#&gt;   geo_value signal     source geo_type time_type time_value direction issue     </span></span>
+<span id="cb9-20"><a href="#cb9-20" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;     &lt;chr&gt;      &lt;chr&gt;  &lt;fct&gt;    &lt;fct&gt;     &lt;date&gt;         &lt;dbl&gt; &lt;date&gt;    </span></span>
+<span id="cb9-21"><a href="#cb9-21" tabindex="-1"></a><span class="co">#&gt; 1 pa        smoothed_… fb-su… state    day       2020-12-21        NA 2020-12-22</span></span>
+<span id="cb9-22"><a href="#cb9-22" tabindex="-1"></a><span class="co">#&gt; 2 pa        smoothed_… fb-su… state    day       2020-12-22        NA 2020-12-23</span></span>
+<span id="cb9-23"><a href="#cb9-23" tabindex="-1"></a><span class="co">#&gt; 3 pa        smoothed_… fb-su… state    day       2020-12-23        NA 2020-12-24</span></span>
+<span id="cb9-24"><a href="#cb9-24" tabindex="-1"></a><span class="co">#&gt; 4 pa        smoothed_… fb-su… state    day       2020-12-24        NA 2020-12-25</span></span>
+<span id="cb9-25"><a href="#cb9-25" tabindex="-1"></a><span class="co">#&gt; # ℹ 1 more row</span></span>
+<span id="cb9-26"><a href="#cb9-26" tabindex="-1"></a><span class="co">#&gt; # ℹ 7 more variables: lag &lt;dbl&gt;, missing_value &lt;dbl&gt;, missing_stderr &lt;dbl&gt;,</span></span>
+<span id="cb9-27"><a href="#cb9-27" tabindex="-1"></a><span class="co">#&gt; #   missing_sample_size &lt;dbl&gt;, value &lt;dbl&gt;, stderr &lt;dbl&gt;, sample_size &lt;dbl&gt;</span></span></code></pre></div>
 <p>See <code>vignette(&quot;migration-guide&quot;)</code> for the argument mapping
 from V4 to V5.</p>
 </div>
@@ -649,8 +684,8 @@ which endpoints cover non-US locations:</p>
 </thead>
 <tbody>
 <tr class="odd">
-<td align="left">cast_api_queries()</td>
-<td align="left">cast-API snapshot and archive queries</td>
+<td align="left">v5_api_queries()</td>
+<td align="left">V5 API snapshot and archive queries</td>
 </tr>
 <tr class="even">
 <td align="left">epidata_aux()</td>
@@ -658,7 +693,7 @@ which endpoints cover non-US locations:</p>
 </tr>
 <tr class="odd">
 <td align="left">epidata_meta()</td>
-<td align="left">Get cast-API source metadata</td>
+<td align="left">Get V5 API source metadata</td>
 </tr>
 <tr class="even">
 <td align="left">pub_covid_hosp_facility()</td>
@@ -778,11 +813,11 @@ South America)</td>
 </tr>
 </tbody>
 </table>
-<p><code>cast_api_queries()</code> groups
-<code>epidata_snapshot()</code>, <code>epidata_archive()</code>, and
-<code>epidata()</code>, which share a single documentation page;
-<code>epidata_meta()</code> and <code>epidata_aux()</code> each have
-their own page, so they get their own row.</p>
+<p><code>v5_api_queries()</code> groups <code>epidata_snapshot()</code>,
+<code>epidata_archive()</code>, and <code>epidata()</code>, which share
+a single documentation page; <code>epidata_meta()</code> and
+<code>epidata_aux()</code> each have their own page, so they get their
+own row.</p>
 </div>
 <div id="examples" class="section level3">
 <h3>Examples</h3>
@@ -837,27 +872,28 @@ Domestic endpoints
 <span id="cb11-42"><a href="#cb11-42" tabindex="-1"></a>  <span class="at">states =</span> <span class="st">&quot;pa&quot;</span>,</span>
 <span id="cb11-43"><a href="#cb11-43" tabindex="-1"></a>  <span class="at">dates =</span> <span class="fu">epirange</span>(<span class="dv">20210101</span>, <span class="dv">20210105</span>)</span>
 <span id="cb11-44"><a href="#cb11-44" tabindex="-1"></a>)</span>
-<span id="cb11-45"><a href="#cb11-45" tabindex="-1"></a><span class="co">#&gt; `pub_covid_hosp_state_timeseries()` covers a data source that is no longer updated.</span></span>
-<span id="cb11-46"><a href="#cb11-46" tabindex="-1"></a><span class="co">#&gt; ℹ Historical data remains available, but no new data is being ingested.</span></span>
-<span id="cb11-47"><a href="#cb11-47" tabindex="-1"></a><span class="co">#&gt; ℹ See the &quot;Endpoints kept for historical reference&quot; section of</span></span>
-<span id="cb11-48"><a href="#cb11-48" tabindex="-1"></a><span class="co">#&gt;   `vignette(&quot;migration-guide&quot;)` (or</span></span>
-<span id="cb11-49"><a href="#cb11-49" tabindex="-1"></a><span class="co">#&gt;   &lt;https://cmu-delphi.github.io/epidatr/articles/migration-guide.html#endpoints-kept-for-historical-reference&gt;)</span></span>
-<span id="cb11-50"><a href="#cb11-50" tabindex="-1"></a><span class="co">#&gt;   for details.</span></span>
-<span id="cb11-51"><a href="#cb11-51" tabindex="-1"></a><span class="co">#&gt; This message is displayed once per session.</span></span>
-<span id="cb11-52"><a href="#cb11-52" tabindex="-1"></a><span class="co">#&gt; # A tibble: 5 × 118</span></span>
-<span id="cb11-53"><a href="#cb11-53" tabindex="-1"></a><span class="co">#&gt;   state geocoded_state issue      date       critical_staffing_shortage_today_…¹</span></span>
-<span id="cb11-54"><a href="#cb11-54" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt; &lt;chr&gt;          &lt;date&gt;     &lt;date&gt;     &lt;lgl&gt;                              </span></span>
-<span id="cb11-55"><a href="#cb11-55" tabindex="-1"></a><span class="co">#&gt; 1 PA    &lt;NA&gt;           2024-05-03 2021-01-01 TRUE                               </span></span>
-<span id="cb11-56"><a href="#cb11-56" tabindex="-1"></a><span class="co">#&gt; 2 PA    &lt;NA&gt;           2024-05-03 2021-01-02 TRUE                               </span></span>
-<span id="cb11-57"><a href="#cb11-57" tabindex="-1"></a><span class="co">#&gt; 3 PA    &lt;NA&gt;           2024-05-03 2021-01-03 TRUE                               </span></span>
-<span id="cb11-58"><a href="#cb11-58" tabindex="-1"></a><span class="co">#&gt; 4 PA    &lt;NA&gt;           2024-05-03 2021-01-04 TRUE                               </span></span>
-<span id="cb11-59"><a href="#cb11-59" tabindex="-1"></a><span class="co">#&gt; # ℹ 1 more row</span></span>
-<span id="cb11-60"><a href="#cb11-60" tabindex="-1"></a><span class="co">#&gt; # ℹ abbreviated name: ¹​critical_staffing_shortage_today_yes</span></span>
-<span id="cb11-61"><a href="#cb11-61" tabindex="-1"></a><span class="co">#&gt; # ℹ 113 more variables: critical_staffing_shortage_today_no &lt;lgl&gt;,</span></span>
-<span id="cb11-62"><a href="#cb11-62" tabindex="-1"></a><span class="co">#&gt; #   critical_staffing_shortage_today_not_reported &lt;lgl&gt;,</span></span>
-<span id="cb11-63"><a href="#cb11-63" tabindex="-1"></a><span class="co">#&gt; #   critical_staffing_shortage_anticipated_within_week_yes &lt;lgl&gt;,</span></span>
-<span id="cb11-64"><a href="#cb11-64" tabindex="-1"></a><span class="co">#&gt; #   critical_staffing_shortage_anticipated_within_week_no &lt;lgl&gt;,</span></span>
-<span id="cb11-65"><a href="#cb11-65" tabindex="-1"></a><span class="co">#&gt; #   critical_staffing_shortage_anticipated_within_week_not_reported &lt;lgl&gt;, …</span></span></code></pre></div>
+<span id="cb11-45"><a href="#cb11-45" tabindex="-1"></a><span class="co">#&gt; `pub_covid_hosp_state_timeseries()` covers a data source that is no longer</span></span>
+<span id="cb11-46"><a href="#cb11-46" tabindex="-1"></a><span class="co">#&gt; updated.</span></span>
+<span id="cb11-47"><a href="#cb11-47" tabindex="-1"></a><span class="co">#&gt; ℹ Historical data remains available, but no new data is being ingested.</span></span>
+<span id="cb11-48"><a href="#cb11-48" tabindex="-1"></a><span class="co">#&gt; ℹ See the &quot;Endpoints kept for historical reference&quot; section of</span></span>
+<span id="cb11-49"><a href="#cb11-49" tabindex="-1"></a><span class="co">#&gt;   `vignette(&quot;migration-guide&quot;)` (or</span></span>
+<span id="cb11-50"><a href="#cb11-50" tabindex="-1"></a><span class="co">#&gt;   &lt;https://cmu-delphi.github.io/epidatr/articles/migration-guide.html#endpoints-kept-for-historical-reference&gt;)</span></span>
+<span id="cb11-51"><a href="#cb11-51" tabindex="-1"></a><span class="co">#&gt;   for details.</span></span>
+<span id="cb11-52"><a href="#cb11-52" tabindex="-1"></a><span class="co">#&gt; This message is displayed once per session.</span></span>
+<span id="cb11-53"><a href="#cb11-53" tabindex="-1"></a><span class="co">#&gt; # A tibble: 5 × 118</span></span>
+<span id="cb11-54"><a href="#cb11-54" tabindex="-1"></a><span class="co">#&gt;   state geocoded_state issue      date       critical_staffing_shortage_today_…¹</span></span>
+<span id="cb11-55"><a href="#cb11-55" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt; &lt;chr&gt;          &lt;date&gt;     &lt;date&gt;     &lt;lgl&gt;                              </span></span>
+<span id="cb11-56"><a href="#cb11-56" tabindex="-1"></a><span class="co">#&gt; 1 PA    &lt;NA&gt;           2024-05-03 2021-01-01 TRUE                               </span></span>
+<span id="cb11-57"><a href="#cb11-57" tabindex="-1"></a><span class="co">#&gt; 2 PA    &lt;NA&gt;           2024-05-03 2021-01-02 TRUE                               </span></span>
+<span id="cb11-58"><a href="#cb11-58" tabindex="-1"></a><span class="co">#&gt; 3 PA    &lt;NA&gt;           2024-05-03 2021-01-03 TRUE                               </span></span>
+<span id="cb11-59"><a href="#cb11-59" tabindex="-1"></a><span class="co">#&gt; 4 PA    &lt;NA&gt;           2024-05-03 2021-01-04 TRUE                               </span></span>
+<span id="cb11-60"><a href="#cb11-60" tabindex="-1"></a><span class="co">#&gt; # ℹ 1 more row</span></span>
+<span id="cb11-61"><a href="#cb11-61" tabindex="-1"></a><span class="co">#&gt; # ℹ abbreviated name: ¹​critical_staffing_shortage_today_yes</span></span>
+<span id="cb11-62"><a href="#cb11-62" tabindex="-1"></a><span class="co">#&gt; # ℹ 113 more variables: critical_staffing_shortage_today_no &lt;lgl&gt;,</span></span>
+<span id="cb11-63"><a href="#cb11-63" tabindex="-1"></a><span class="co">#&gt; #   critical_staffing_shortage_today_not_reported &lt;lgl&gt;,</span></span>
+<span id="cb11-64"><a href="#cb11-64" tabindex="-1"></a><span class="co">#&gt; #   critical_staffing_shortage_anticipated_within_week_yes &lt;lgl&gt;,</span></span>
+<span id="cb11-65"><a href="#cb11-65" tabindex="-1"></a><span class="co">#&gt; #   critical_staffing_shortage_anticipated_within_week_no &lt;lgl&gt;,</span></span>
+<span id="cb11-66"><a href="#cb11-66" tabindex="-1"></a><span class="co">#&gt; #   critical_staffing_shortage_anticipated_within_week_not_reported &lt;lgl&gt;, …</span></span></code></pre></div>
 </details>
 <details id="international-endpoints">
 <summary>
@@ -949,7 +985,7 @@ International endpoints
 <span id="cb12-84"><a href="#cb12-84" tabindex="-1"></a><span class="co">#&gt; 4 nationwide 2018-01-21     0</span></span>
 <span id="cb12-85"><a href="#cb12-85" tabindex="-1"></a></span>
 <span id="cb12-86"><a href="#cb12-86" tabindex="-1"></a><span class="co"># PAHO Dengue Nowcasts: Delphi nowcast estimates for the Americas</span></span>
-<span id="cb12-87"><a href="#cb12-87" tabindex="-1"></a><span class="fu">pub_dengue_nowcast</span>(<span class="at">locations =</span> <span class="st">&quot;ca&quot;</span>, <span class="at">epiweeks =</span> <span class="fu">epirange</span>(<span class="dv">202001</span>, <span class="dv">202004</span>))</span>
+<span id="cb12-87"><a href="#cb12-87" tabindex="-1"></a><span class="fu">pub_dengue_nowcast</span>(<span class="at">locations =</span> <span class="st">&quot;ca&quot;</span>, <span class="at">epiweeks =</span> <span class="fu">epirange</span>(<span class="dv">201801</span>, <span class="dv">201804</span>))</span>
 <span id="cb12-88"><a href="#cb12-88" tabindex="-1"></a><span class="co">#&gt; `pub_dengue_nowcast()` covers a data source that is no longer updated.</span></span>
 <span id="cb12-89"><a href="#cb12-89" tabindex="-1"></a><span class="co">#&gt; ℹ Historical data remains available, but no new data is being ingested.</span></span>
 <span id="cb12-90"><a href="#cb12-90" tabindex="-1"></a><span class="co">#&gt; ℹ See the &quot;Endpoints kept for historical reference&quot; section of</span></span>
@@ -957,8 +993,13 @@ International endpoints
 <span id="cb12-92"><a href="#cb12-92" tabindex="-1"></a><span class="co">#&gt;   &lt;https://cmu-delphi.github.io/epidatr/articles/migration-guide.html#endpoints-kept-for-historical-reference&gt;)</span></span>
 <span id="cb12-93"><a href="#cb12-93" tabindex="-1"></a><span class="co">#&gt;   for details.</span></span>
 <span id="cb12-94"><a href="#cb12-94" tabindex="-1"></a><span class="co">#&gt; This message is displayed once per session.</span></span>
-<span id="cb12-95"><a href="#cb12-95" tabindex="-1"></a><span class="co">#&gt; Warning: epidata warning: `no results`</span></span>
-<span id="cb12-96"><a href="#cb12-96" tabindex="-1"></a><span class="co">#&gt; # A tibble: 0 × 0</span></span></code></pre></div>
+<span id="cb12-95"><a href="#cb12-95" tabindex="-1"></a><span class="co">#&gt; # A tibble: 4 × 4</span></span>
+<span id="cb12-96"><a href="#cb12-96" tabindex="-1"></a><span class="co">#&gt;   location epiweek    value   std</span></span>
+<span id="cb12-97"><a href="#cb12-97" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;    &lt;date&gt;     &lt;dbl&gt; &lt;dbl&gt;</span></span>
+<span id="cb12-98"><a href="#cb12-98" tabindex="-1"></a><span class="co">#&gt; 1 ca       2017-12-31     0     1</span></span>
+<span id="cb12-99"><a href="#cb12-99" tabindex="-1"></a><span class="co">#&gt; 2 ca       2018-01-07     0     1</span></span>
+<span id="cb12-100"><a href="#cb12-100" tabindex="-1"></a><span class="co">#&gt; 3 ca       2018-01-14     0     1</span></span>
+<span id="cb12-101"><a href="#cb12-101" tabindex="-1"></a><span class="co">#&gt; 4 ca       2018-01-21     0     1</span></span></code></pre></div>
 </details>
 <p>Some private endpoints require a dedicated secret key passed via the
 <code>auth</code> argument (separate from the standard Epidata API key).

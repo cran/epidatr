@@ -2,7 +2,7 @@
 # a thunk taking `fetch_args`, so the same table drives:
 #   - request-URL snapshot tests (test-endpoint-urls.R, dry_run, no network)
 #   - live fetch + parse checks (test-live.R, real requests)
-# Rows with `live = FALSE` are URL-snapshot only (the cast API already has
+# Rows with `live = FALSE` are URL-snapshot only (the V5 API already has
 # dedicated live coverage in test-live.R's cast_queries loop).
 #
 # To cover a new endpoint, add a row here: it gets URL and live coverage.
@@ -386,6 +386,55 @@ endpoint_calls <- function(auth = "test-auth-key") {
           report_time = "<2025-06-01",
           pcr_target = "sars-cov-2",
           columns = c("geo_value", "population_served"),
+          fetch_args = fa
+        )
+      },
+      live = FALSE
+    ),
+    row(
+      "epidata_nowcast_snapshot",
+      function(fa) {
+        epidata_nowcast_snapshot(
+          source = "nhsn",
+          signals = "confirmed_admissions_flu_ew",
+          geo_type = "state",
+          geo_values = "pa",
+          horizon = c(0, -1),
+          snapshot_date = "2026-12-01",
+          fetch_args = fa
+        )
+      },
+      live = FALSE
+    ),
+    row(
+      "epidata_nowcast_archive",
+      function(fa) {
+        epidata_nowcast_archive(
+          source = "nhsn",
+          signals = "confirmed_admissions_flu_ew",
+          geo_values = "pa",
+          artifact_id = "all",
+          report_time = "<2026-12-01",
+          fetch_args = fa
+        )
+      },
+      live = FALSE
+    ),
+    row(
+      "epidata_nowcast_meta",
+      function(fa) {
+        epidata_nowcast_meta("nhsn", ref_lag = 28, fetch_args = fa)
+      },
+      live = FALSE
+    ),
+    row(
+      "epidata_nowcast_runs",
+      function(fa) {
+        epidata_nowcast_runs(
+          "nhsn",
+          nowcaster = "all",
+          artifact_id = "cd8f21f0af76fe06",
+          columns = c("run_id", "created_at"),
           fetch_args = fa
         )
       },

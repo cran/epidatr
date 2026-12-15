@@ -48,8 +48,9 @@ overflow: visible;
 }
 </style>
 <style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
 pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
 pre > code.sourceCode > span:empty { height: 1.2em; }
 .sourceCode { overflow: visible; }
 code.sourceCode > span { color: inherit; text-decoration: inherit; }
@@ -346,10 +347,10 @@ location on a given day, but also <em>when</em> that estimate was made,
 and all updates to that estimate. This is particularly relevant for data
 sources that have updates or additional information coming in, due to
 reporting and data flow processes.</p>
-<p>For example, let’s look at the <a href="https://cmu-delphi.github.io/delphi-epidata/api/covidcast-signals/nssp.html">emergency
-department visits signal</a> from the <a href="https://cmu-delphi.github.io/delphi-epidata/api/covidcast-signals/nssp.html"><code>nssp</code></a>
-source, which estimates the percentage of emergency department visits
-that are influenza-related. Consider a result row with
+<p>For example, let’s look at the <a href="https://cmu-delphi.github.io/delphi-epidata/api/v5-signals/nssp.html">emergency
+department visits signal</a> from the <code>nssp</code> source, which
+estimates the percentage of emergency department visits that are
+influenza-related. Consider a result row with
 <code>reference_time</code> 2024-12-07 for
 <code>geo_values = &quot;pa&quot;</code>. This is an estimate for Pennsylvania on
 December 7, 2024. That estimate was first <em>reported</em> (published)
@@ -382,12 +383,12 @@ specific date, using the <code>snapshot_date</code> argument with
 <span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(past_snapshot)</span></code></pre></div>
 <table>
 <colgroup>
-<col width="27%" />
-<col width="13%" />
+<col width="25%" />
+<col width="20%" />
+<col width="9%" />
 <col width="10%" />
-<col width="11%" />
-<col width="13%" />
-<col width="17%" />
+<col width="12%" />
+<col width="15%" />
 <col width="6%" />
 </colgroup>
 <thead>
@@ -404,7 +405,7 @@ specific date, using the <code>snapshot_date</code> argument with
 <tbody>
 <tr class="odd">
 <td align="left">pct_ed_visits_influenza</td>
-<td align="left">2024-12-13</td>
+<td align="left">2024-12-13 12:00:00</td>
 <td align="left">state</td>
 <td align="left">pa</td>
 <td align="left">source</td>
@@ -426,12 +427,12 @@ recent estimate available:</p>
 <span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(latest_snapshot)</span></code></pre></div>
 <table>
 <colgroup>
-<col width="27%" />
-<col width="13%" />
+<col width="25%" />
+<col width="20%" />
+<col width="9%" />
 <col width="10%" />
-<col width="11%" />
-<col width="13%" />
-<col width="17%" />
+<col width="12%" />
+<col width="15%" />
 <col width="6%" />
 </colgroup>
 <thead>
@@ -448,7 +449,7 @@ recent estimate available:</p>
 <tbody>
 <tr class="odd">
 <td align="left">pct_ed_visits_influenza</td>
-<td align="left">2026-06-26</td>
+<td align="left">2025-01-17 12:00:00</td>
 <td align="left">state</td>
 <td align="left">pa</td>
 <td align="left">source</td>
@@ -459,8 +460,8 @@ recent estimate available:</p>
 </table>
 <p>Note the change in the estimate, from 0.55% to 0.57%, reflecting new
 data that became available after December 14 about visits <em>occurring
-on</em> December 7. <strong>This illustrates the importance of version
-tracking, particularly for forecasting tasks. To backtest a forecasting
+on</em> December 7. This illustrates the importance of version tracking,
+particularly for forecasting tasks. <strong>To backtest a forecasting
 model on past data, it is important to use the data that would have been
 available <em>at the time</em> the model was or would have been fit, not
 data that arrived much later.</strong></p>
@@ -486,12 +487,12 @@ reported.</p>
 <span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(archive_data)</span></code></pre></div>
 <table>
 <colgroup>
-<col width="27%" />
-<col width="13%" />
+<col width="25%" />
+<col width="20%" />
+<col width="9%" />
 <col width="10%" />
-<col width="11%" />
-<col width="13%" />
-<col width="17%" />
+<col width="12%" />
+<col width="15%" />
 <col width="6%" />
 </colgroup>
 <thead>
@@ -508,53 +509,28 @@ reported.</p>
 <tbody>
 <tr class="odd">
 <td align="left">pct_ed_visits_influenza</td>
-<td align="left">2024-12-13</td>
+<td align="left">2024-12-20 12:00:00</td>
+<td align="left">state</td>
+<td align="left">pa</td>
+<td align="left">source</td>
+<td align="left">2024-12-07</td>
+<td align="right">0.56</td>
+</tr>
+<tr class="even">
+<td align="left">pct_ed_visits_influenza</td>
+<td align="left">2024-12-13 12:00:00</td>
 <td align="left">state</td>
 <td align="left">pa</td>
 <td align="left">source</td>
 <td align="left">2024-12-07</td>
 <td align="right">0.55</td>
 </tr>
-<tr class="even">
-<td align="left">pct_ed_visits_influenza</td>
-<td align="left">2024-12-20</td>
-<td align="left">state</td>
-<td align="left">pa</td>
-<td align="left">source</td>
-<td align="left">2024-12-07</td>
-<td align="right">0.56</td>
-</tr>
-<tr class="odd">
-<td align="left">pct_ed_visits_influenza</td>
-<td align="left">2024-12-27</td>
-<td align="left">state</td>
-<td align="left">pa</td>
-<td align="left">source</td>
-<td align="left">2024-12-07</td>
-<td align="right">0.56</td>
-</tr>
-<tr class="even">
-<td align="left">pct_ed_visits_influenza</td>
-<td align="left">2025-01-03</td>
-<td align="left">state</td>
-<td align="left">pa</td>
-<td align="left">source</td>
-<td align="left">2024-12-07</td>
-<td align="right">0.56</td>
-</tr>
-<tr class="odd">
-<td align="left">pct_ed_visits_influenza</td>
-<td align="left">2025-01-10</td>
-<td align="left">state</td>
-<td align="left">pa</td>
-<td align="left">source</td>
-<td align="left">2024-12-07</td>
-<td align="right">0.56</td>
-</tr>
 </tbody>
 </table>
-<p>This estimate was updated several times as new data for December 7th
-arrived.</p>
+<p>This estimate was first reported on December 13th and revised on
+December 20th as more data for December 7th arrived. The archive lists a
+new row only when the value changes, so releases that left it unchanged
+don’t appear.</p>
 <p>Note that these results include only data reported between
 (inclusive) 2024-12-01 and 2025-01-15. If a value was first reported
 outside this range, a query for reports between 2024-12-01 and
@@ -574,42 +550,48 @@ as of a single date.)</p>
 <span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>  <span class="at">reference_time =</span> <span class="st">&quot;2024-12-07&quot;</span>,</span>
 <span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>  <span class="at">report_time =</span> <span class="st">&quot;&lt;2025-01-01&quot;</span></span>
 <span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a>)</span>
-<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="co">#&gt; # A tibble: 3 × 7</span></span>
-<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a><span class="co">#&gt;   signal         report_time geo_type geo_value fill_method reference_time value</span></span>
-<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;          &lt;date&gt;      &lt;chr&gt;    &lt;chr&gt;     &lt;chr&gt;       &lt;date&gt;         &lt;dbl&gt;</span></span>
-<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a><span class="co">#&gt; 1 pct_ed_visits… 2024-12-13  state    pa        source      2024-12-07     0.550</span></span>
-<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a><span class="co">#&gt; 2 pct_ed_visits… 2024-12-20  state    pa        source      2024-12-07     0.560</span></span>
-<span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a><span class="co">#&gt; 3 pct_ed_visits… 2024-12-27  state    pa        source      2024-12-07     0.560</span></span>
-<span id="cb4-16"><a href="#cb4-16" tabindex="-1"></a></span>
-<span id="cb4-17"><a href="#cb4-17" tabindex="-1"></a><span class="co"># Versions reported strictly after 2024-12-13</span></span>
-<span id="cb4-18"><a href="#cb4-18" tabindex="-1"></a><span class="fu">epidata_archive</span>(</span>
-<span id="cb4-19"><a href="#cb4-19" tabindex="-1"></a>  <span class="at">source =</span> <span class="st">&quot;nssp&quot;</span>,</span>
-<span id="cb4-20"><a href="#cb4-20" tabindex="-1"></a>  <span class="at">signals =</span> <span class="st">&quot;pct_ed_visits_influenza&quot;</span>,</span>
-<span id="cb4-21"><a href="#cb4-21" tabindex="-1"></a>  <span class="at">geo_type =</span> <span class="st">&quot;state&quot;</span>,</span>
-<span id="cb4-22"><a href="#cb4-22" tabindex="-1"></a>  <span class="at">geo_values =</span> <span class="st">&quot;pa&quot;</span>,</span>
-<span id="cb4-23"><a href="#cb4-23" tabindex="-1"></a>  <span class="at">reference_time =</span> <span class="st">&quot;2024-12-07&quot;</span>,</span>
-<span id="cb4-24"><a href="#cb4-24" tabindex="-1"></a>  <span class="at">report_time =</span> <span class="st">&quot;&gt;2024-12-13&quot;</span></span>
-<span id="cb4-25"><a href="#cb4-25" tabindex="-1"></a>)</span>
-<span id="cb4-26"><a href="#cb4-26" tabindex="-1"></a><span class="co">#&gt; # A tibble: 116 × 7</span></span>
-<span id="cb4-27"><a href="#cb4-27" tabindex="-1"></a><span class="co">#&gt;   signal         report_time geo_type geo_value fill_method reference_time value</span></span>
-<span id="cb4-28"><a href="#cb4-28" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;          &lt;date&gt;      &lt;chr&gt;    &lt;chr&gt;     &lt;chr&gt;       &lt;date&gt;         &lt;dbl&gt;</span></span>
-<span id="cb4-29"><a href="#cb4-29" tabindex="-1"></a><span class="co">#&gt; 1 pct_ed_visits… 2024-12-20  state    pa        source      2024-12-07     0.560</span></span>
-<span id="cb4-30"><a href="#cb4-30" tabindex="-1"></a><span class="co">#&gt; 2 pct_ed_visits… 2024-12-27  state    pa        source      2024-12-07     0.560</span></span>
-<span id="cb4-31"><a href="#cb4-31" tabindex="-1"></a><span class="co">#&gt; 3 pct_ed_visits… 2025-01-03  state    pa        source      2024-12-07     0.560</span></span>
-<span id="cb4-32"><a href="#cb4-32" tabindex="-1"></a><span class="co">#&gt; 4 pct_ed_visits… 2025-01-10  state    pa        source      2024-12-07     0.560</span></span>
-<span id="cb4-33"><a href="#cb4-33" tabindex="-1"></a><span class="co">#&gt; # ℹ 112 more rows</span></span></code></pre></div>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="co">#&gt; # A tibble: 2 × 7</span></span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a><span class="co">#&gt;   signal report_time         geo_type geo_value fill_method reference_time value</span></span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;  &lt;dttm&gt;              &lt;chr&gt;    &lt;chr&gt;     &lt;chr&gt;       &lt;date&gt;         &lt;dbl&gt;</span></span>
+<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a><span class="co">#&gt; 1 pct_e… 2024-12-20 12:00:00 state    pa        source      2024-12-07     0.560</span></span>
+<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a><span class="co">#&gt; 2 pct_e… 2024-12-13 12:00:00 state    pa        source      2024-12-07     0.550</span></span>
+<span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a></span>
+<span id="cb4-16"><a href="#cb4-16" tabindex="-1"></a><span class="co"># Versions reported strictly after 2024-12-13</span></span>
+<span id="cb4-17"><a href="#cb4-17" tabindex="-1"></a><span class="fu">epidata_archive</span>(</span>
+<span id="cb4-18"><a href="#cb4-18" tabindex="-1"></a>  <span class="at">source =</span> <span class="st">&quot;nssp&quot;</span>,</span>
+<span id="cb4-19"><a href="#cb4-19" tabindex="-1"></a>  <span class="at">signals =</span> <span class="st">&quot;pct_ed_visits_influenza&quot;</span>,</span>
+<span id="cb4-20"><a href="#cb4-20" tabindex="-1"></a>  <span class="at">geo_type =</span> <span class="st">&quot;state&quot;</span>,</span>
+<span id="cb4-21"><a href="#cb4-21" tabindex="-1"></a>  <span class="at">geo_values =</span> <span class="st">&quot;pa&quot;</span>,</span>
+<span id="cb4-22"><a href="#cb4-22" tabindex="-1"></a>  <span class="at">reference_time =</span> <span class="st">&quot;2024-12-07&quot;</span>,</span>
+<span id="cb4-23"><a href="#cb4-23" tabindex="-1"></a>  <span class="at">report_time =</span> <span class="st">&quot;&gt;2024-12-13&quot;</span></span>
+<span id="cb4-24"><a href="#cb4-24" tabindex="-1"></a>)</span>
+<span id="cb4-25"><a href="#cb4-25" tabindex="-1"></a><span class="co">#&gt; # A tibble: 2 × 7</span></span>
+<span id="cb4-26"><a href="#cb4-26" tabindex="-1"></a><span class="co">#&gt;   signal report_time         geo_type geo_value fill_method reference_time value</span></span>
+<span id="cb4-27"><a href="#cb4-27" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;  &lt;dttm&gt;              &lt;chr&gt;    &lt;chr&gt;     &lt;chr&gt;       &lt;date&gt;         &lt;dbl&gt;</span></span>
+<span id="cb4-28"><a href="#cb4-28" tabindex="-1"></a><span class="co">#&gt; 1 pct_e… 2025-01-17 12:00:00 state    pa        source      2024-12-07     0.570</span></span>
+<span id="cb4-29"><a href="#cb4-29" tabindex="-1"></a><span class="co">#&gt; 2 pct_e… 2024-12-20 12:00:00 state    pa        source      2024-12-07     0.560</span></span></code></pre></div>
 </div>
 <div id="calculating-reporting-lag" class="section level3">
 <h3>Calculating reporting lag</h3>
-<p>In the V5 API, reporting lag is computed directly as the difference
-between <code>report_time</code> (the publication date) and
-<code>reference_time</code> (the observation date):</p>
+<p>In the V5 API, the reporting lag is the difference between when a
+value was reported and the date it describes. <code>report_time</code>
+is a UTC timestamp (<code>POSIXct</code>) while
+<code>reference_time</code> is a <code>Date</code>, so convert
+<code>report_time</code> to a date before subtracting. (Subtracting them
+directly gives a warning and a meaningless number.)</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>archive_with_lag <span class="ot">&lt;-</span> archive_data <span class="sc">%&gt;%</span></span>
-<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">lag_days =</span> <span class="fu">as.integer</span>(report_time <span class="sc">-</span> reference_time)) <span class="sc">%&gt;%</span></span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">lag_days =</span> <span class="fu">as.integer</span>(<span class="fu">as.Date</span>(report_time) <span class="sc">-</span> reference_time)) <span class="sc">%&gt;%</span></span>
 <span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>  <span class="fu">select</span>(signal, reference_time, report_time, lag_days, value)</span>
 <span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a></span>
 <span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(archive_with_lag)</span></code></pre></div>
 <table>
+<colgroup>
+<col width="32%" />
+<col width="20%" />
+<col width="27%" />
+<col width="12%" />
+<col width="8%" />
+</colgroup>
 <thead>
 <tr class="header">
 <th align="left">signal</th>
@@ -623,55 +605,32 @@ between <code>report_time</code> (the publication date) and
 <tr class="odd">
 <td align="left">pct_ed_visits_influenza</td>
 <td align="left">2024-12-07</td>
-<td align="left">2024-12-13</td>
-<td align="right">6</td>
-<td align="right">0.55</td>
-</tr>
-<tr class="even">
-<td align="left">pct_ed_visits_influenza</td>
-<td align="left">2024-12-07</td>
-<td align="left">2024-12-20</td>
+<td align="left">2024-12-20 12:00:00</td>
 <td align="right">13</td>
 <td align="right">0.56</td>
 </tr>
-<tr class="odd">
-<td align="left">pct_ed_visits_influenza</td>
-<td align="left">2024-12-07</td>
-<td align="left">2024-12-27</td>
-<td align="right">20</td>
-<td align="right">0.56</td>
-</tr>
 <tr class="even">
 <td align="left">pct_ed_visits_influenza</td>
 <td align="left">2024-12-07</td>
-<td align="left">2025-01-03</td>
-<td align="right">27</td>
-<td align="right">0.56</td>
-</tr>
-<tr class="odd">
-<td align="left">pct_ed_visits_influenza</td>
-<td align="left">2024-12-07</td>
-<td align="left">2025-01-10</td>
-<td align="right">34</td>
-<td align="right">0.56</td>
+<td align="left">2024-12-13 12:00:00</td>
+<td align="right">6</td>
+<td align="right">0.55</td>
 </tr>
 </tbody>
 </table>
 <p>If your analysis requires filtering data to a specific maximum
 reporting lag (for example, simulating data available with at most a
-14-day delay), filter by <code>lag_days</code>:</p>
+7-day delay), filter by <code>lag_days</code>:</p>
 <div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>archive_with_lag <span class="sc">%&gt;%</span></span>
-<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>  <span class="fu">filter</span>(lag_days <span class="sc">&lt;=</span> <span class="dv">14</span>)</span>
-<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="co">#&gt; # A tibble: 2 × 5</span></span>
-<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="co">#&gt;   signal                  reference_time report_time lag_days value</span></span>
-<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;                   &lt;date&gt;         &lt;date&gt;         &lt;int&gt; &lt;dbl&gt;</span></span>
-<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a><span class="co">#&gt; 1 pct_ed_visits_influenza 2024-12-07     2024-12-13         6 0.550</span></span>
-<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a><span class="co">#&gt; 2 pct_ed_visits_influenza 2024-12-07     2024-12-20        13 0.560</span></span></code></pre></div>
-<p>For sources that have not yet transitioned from the legacy V4 API,
-versioning is specified differently; see
-<code>vignette(&quot;migration-guide&quot;)</code> for the argument and column
-mappings between V4 and V5, including worked before-and-after examples
-of revision history queries.</p>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>  <span class="fu">filter</span>(lag_days <span class="sc">&lt;=</span> <span class="dv">7</span>)</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="co">#&gt; # A tibble: 1 × 5</span></span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="co">#&gt;   signal                  reference_time report_time         lag_days value</span></span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="co">#&gt;   &lt;chr&gt;                   &lt;date&gt;         &lt;dttm&gt;                 &lt;int&gt; &lt;dbl&gt;</span></span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a><span class="co">#&gt; 1 pct_ed_visits_influenza 2024-12-07     2024-12-13 12:00:00        6 0.550</span></span></code></pre></div>
+<p>If you have code that uses the legacy V4 versioning arguments
+(<code>as_of</code>, <code>issues</code>, and <code>lag</code> in
+<code>pub_covidcast()</code>), see
+<code>vignette(&quot;migration-guide&quot;)</code> for how they map to V5.</p>
 </div>
 
 

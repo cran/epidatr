@@ -1,12 +1,17 @@
 # The individual endpoint functions live in this file. Each function creates and
 # `epidata_call` object and then calls `fetch()` on it. The endpoint functions
 # are the main user-facing functions in this package.
-
 #' @title Shared Documentation for epidatr Parameters
 #'
 #' @description This is a central text for parameter documentation
 #' @name .epidatr_shared_params
 #' @keywords internal
+#'
+#' @return A [`tibble::tibble`] with one row per observation: one location at
+#'   one time (and, for versioned data, one issue). The columns are the
+#'   fields the endpoint returns; the API documentation linked at the top of
+#'   the page describes what each one contains. The `fetch_args` argument
+#'   controls the parsing, e.g. `fields` restricts the columns.
 #'
 #' @param auth string. Your restricted access key (not the same as API key).
 #' @param locations character. List of locations to fetch.
@@ -55,10 +60,11 @@
 #' For example queries showing how to discover signals and build calls,
 #' see `vignette("signal-discovery", package = "epidatr")`.
 NULL
-
-
 #' CDC total and by topic webpage visits
 #'
+#'
+#' @templateVar type historic
+#' @template deprecated-endpoint
 #' @description
 #' API docs: <https://cmu-delphi.github.io/delphi-epidata/api/cdc.html>
 #'
@@ -76,7 +82,7 @@ NULL
 #' @param locations character. List of locations to fetch.
 #'   See [US Regions and States codes](https://cmu-delphi.github.io/delphi-epidata/api/geographic_codes.html#us-regions-and-states) # nolint
 #'   for details.
-#' @return [`tibble::tibble`]
+#' @inherit .epidatr_shared_params return
 #'
 #' @inheritSection .epidatr_shared_params See also
 #' @keywords endpoint
@@ -88,13 +94,10 @@ pvt_cdc <- function(
   fetch_args = fetch_args_list()
 ) {
   note_frozen_endpoint("pvt_cdc")
-
   epiweeks <- get_wildcard_equivalent_dates(epiweeks, "week")
-
   assert_character_param("auth", auth, len = 1)
   assert_character_param("locations", locations)
-  epiweeks <- validate_timeset_input("epiweeks", epiweeks)
-
+  epiweeks <- validate_timeset_input("epiweeks", epiweeks, granularity = "week")
   create_epidata_call(
     "cdc/",
     list(
@@ -119,9 +122,11 @@ pvt_cdc <- function(
   ) %>%
     fetch(fetch_args = fetch_args)
 }
-
 #' Helper for finding COVID hospitalization facilities
 #'
+#'
+#' @templateVar type historic
+#' @template deprecated-endpoint
 #' @description
 #' API docs:
 #' <https://cmu-delphi.github.io/delphi-epidata/api/covid_hosp_facility_lookup.html>
@@ -146,10 +151,9 @@ pvt_cdc <- function(
 #' @param city string. A city name.
 #' @param zip string. A 5-digit zip code.
 #' @param fips_code string. A 5-digit fips county code, zero-padded.
-#' @return [`tibble::tibble`]
+#' @inherit .epidatr_shared_params return
 #'
-#' @seealso [`pub_covid_hosp_facility()`]
-#' @inheritSection .epidatr_shared_params See also
+#' @seealso [`pub_covid_hosp_facility()`], `vignette("signal-discovery")`
 #' @keywords endpoint
 #' @export
 pub_covid_hosp_facility_lookup <- function(
@@ -163,13 +167,11 @@ pub_covid_hosp_facility_lookup <- function(
 ) {
   rlang::check_dots_empty()
   note_frozen_endpoint("pub_covid_hosp_facility_lookup")
-
   assert_character_param("state", state, len = 1, required = FALSE)
   assert_character_param("ccn", ccn, len = 1, required = FALSE)
   assert_character_param("city", city, len = 1, required = FALSE)
   assert_character_param("zip", zip, len = 1, required = FALSE)
   assert_character_param("fips_code", fips_code, len = 1, required = FALSE)
-
   if (
     missing(state) &&
       missing(ccn) &&
@@ -177,9 +179,11 @@ pub_covid_hosp_facility_lookup <- function(
       missing(zip) &&
       missing(fips_code)
   ) {
-    stop("one of `state`, `ccn`, `city`, `zip`, or `fips_code` is required")
+    cli::cli_abort(
+      "One of {.arg state}, {.arg ccn}, {.arg city}, {.arg zip}, or {.arg fips_code} is required.",
+      class = "epidatr__pub_covid_hosp_facility_lookup__missing_required_args"
+    )
   }
-
   if (
     sum(
       !missing(state),
@@ -190,11 +194,11 @@ pub_covid_hosp_facility_lookup <- function(
     ) >
       1
   ) {
-    stop(
-      "only one of `state`, `ccn`, `city`, `zip`, or `fips_code` can be specified"
+    cli::cli_abort(
+      "Only one of {.arg state}, {.arg ccn}, {.arg city}, {.arg zip}, or {.arg fips_code} can be specified.",
+      class = "epidatr__pub_covid_hosp_facility_lookup__too_many_args"
     )
   }
-
   create_epidata_call(
     "covid_hosp_facility_lookup/",
     list(
@@ -219,9 +223,11 @@ pub_covid_hosp_facility_lookup <- function(
   ) %>%
     fetch(fetch_args = fetch_args)
 }
-
 #' COVID hospitalizations by facility
 #'
+#'
+#' @templateVar type historic
+#' @template deprecated-endpoint
 #' @description
 #' API docs:
 #' <https://cmu-delphi.github.io/delphi-epidata/api/covid_hosp_facility.html>
@@ -251,12 +257,11 @@ pub_covid_hosp_facility_lookup <- function(
 #' @param collection_weeks [`timeset`]. Dates (corresponding to epiweeks) to
 #'  fetch. Defaults to all ("*") dates.
 #' @param publication_dates [`timeset`]. Publication dates to fetch.
-#' @return [`tibble::tibble`]
+#' @inherit .epidatr_shared_params return
 #'
 #' @importFrom checkmate test_class test_integerish test_character
 #'
-#' @seealso [`pub_covid_hosp_facility()`], [`epirange()`]
-#' @inheritSection .epidatr_shared_params See also
+#' @seealso [`pub_covid_hosp_facility()`], [`epirange()`], `vignette("signal-discovery")`
 #' @keywords endpoint
 #' @export
 #
@@ -269,9 +274,7 @@ pub_covid_hosp_facility <- function(
 ) {
   rlang::check_dots_empty()
   note_frozen_endpoint("pub_covid_hosp_facility")
-
   collection_weeks <- get_wildcard_equivalent_dates(collection_weeks, "day")
-
   assert_character_param("hospital_pks", hospital_pks)
   collection_weeks <- validate_timeset_input(
     "collection_weeks",
@@ -282,7 +285,6 @@ pub_covid_hosp_facility <- function(
     publication_dates,
     required = FALSE
   )
-
   # Confusingly, the endpoint expects `collection_weeks` to be in day format,
   # but correspond to epiweeks. Allow `collection_weeks` to be provided in
   # either day or week format.
@@ -291,6 +293,7 @@ pub_covid_hosp_facility <- function(
        expects day format; dates will be converted to day format but may not
        correspond exactly to desired time range"
   )
+  assert_valid_epiweeks("collection_weeks", collection_weeks)
   if (
     test_class(collection_weeks, "EpiRange") &&
       nchar(collection_weeks$from) == 6
@@ -305,7 +308,6 @@ pub_covid_hosp_facility <- function(
     cli::cli_warn(coercion_msg, class = "epidatr__single_week_coercion")
     collection_weeks <- parse_api_week(collection_weeks)
   }
-
   create_epidata_call(
     "covid_hosp_facility/",
     list(
@@ -674,9 +676,11 @@ pub_covid_hosp_facility <- function(
   ) %>%
     fetch(fetch_args = fetch_args)
 }
-
 #' COVID hospitalizations by state
 #'
+#'
+#' @templateVar type historic
+#' @template deprecated-endpoint
 #' @description
 #' API docs: <https://cmu-delphi.github.io/delphi-epidata/api/covid_hosp.html>.
 #'
@@ -701,7 +705,7 @@ pub_covid_hosp_facility <- function(
 #'
 #' @inheritSection .epidatr_shared_params Data Versioning
 #'
-#' @return [`tibble::tibble`]
+#' @inherit .epidatr_shared_params return
 #'
 #' @inheritSection .epidatr_shared_params See also
 #' @keywords endpoint
@@ -718,25 +722,18 @@ pub_covid_hosp_state_timeseries <- function(
   # Check parameters
   rlang::check_dots_empty()
   note_frozen_endpoint("pub_covid_hosp_state_timeseries")
-
   if (missing(states)) {
     cli::cli_abort(
       "`states` is required",
       class = "epidatr__pub_covid_hosp_state_timeseries__missing_required_args"
     )
   }
-
-  if (sum(!is.null(issues), !is.null(as_of)) > 1) {
-    stop("`issues`and `as_of` are mutually exclusive")
-  }
-
+  assert_exclusive(issues = issues, as_of = as_of)
   dates <- get_wildcard_equivalent_dates(dates, "day")
-
   assert_character_param("states", states)
   dates <- validate_timeset_input("dates", dates)
   as_of <- validate_date_input("as_of", as_of, len = 1, required = FALSE)
   issues <- validate_timeset_input("issues", issues, required = FALSE)
-
   create_epidata_call(
     "covid_hosp_state_timeseries/",
     list(
@@ -1129,10 +1126,10 @@ pub_covid_hosp_state_timeseries <- function(
   ) %>%
     fetch(fetch_args = fetch_args)
 }
-
 #' Metadata for the COVIDcast endpoint
 #'
-#' @template v4-sunset
+#' @templateVar type migrating
+#' @template deprecated-endpoint
 #' @description
 #' API docs:
 #' <https://cmu-delphi.github.io/delphi-epidata/api/covidcast_meta.html>.
@@ -1154,7 +1151,7 @@ pub_covid_hosp_state_timeseries <- function(
 #'   <https://cmu-delphi.github.io/delphi-epidata/api/covidcast_geography.html>).
 #'   Defaults to all geographic resolutions.
 #'
-#' @return [`tibble::tibble`]
+#' @inherit .epidatr_shared_params return
 #'
 #' @examplesIf curl::has_internet() && Sys.getenv("DELPHI_EPIDATA_KEY") != ""
 #'
@@ -1172,8 +1169,7 @@ pub_covid_hosp_state_timeseries <- function(
 #'   geo_type = "state",
 #' )
 #'
-#' @seealso [pub_covidcast()],[covidcast_epidata()]
-#' @inheritSection .epidatr_shared_params See also
+#' @seealso [pub_covidcast()],[covidcast_epidata()], `vignette("signal-discovery")`
 #' @keywords endpoint
 #' @export
 pub_covidcast_meta <- function(
@@ -1183,11 +1179,9 @@ pub_covidcast_meta <- function(
   fetch_args = fetch_args_list()
 ) {
   warn_v4_sunset("pub_covidcast_meta")
-
   assert_character_param("signals", signals, required = FALSE)
   assert_character_param("time_type", time_type, len = 1, required = FALSE)
   assert_character_param("geo_type", geo_type, len = 1, required = FALSE)
-
   create_epidata_call(
     "covidcast_meta/",
     list(
@@ -1232,18 +1226,20 @@ pub_covidcast_meta <- function(
   ) %>%
     fetch(fetch_args = fetch_args)
 }
-
-
 #' Various COVID and flu signals via the COVIDcast endpoint
 #'
-#' @template v4-sunset
+#' @templateVar type migrating
+#' @template deprecated-endpoint
 #' @description
 #' API docs: <https://cmu-delphi.github.io/delphi-epidata/api/covidcast_signals.html>
 #'
-#' The primary endpoint for fetching COVID-19 data, providing access to a wide
-#' variety of signals from a wide variety of sources. See the API documentation
-#' link above for more. Delphi's [COVIDcast public
+#' Despite its name, this was Delphi's primary endpoint for much more than COVID-19
+#' data: it also served influenza, wastewater, hospitalization, survey, and other
+#' signals from a wide variety of sources. See the API documentation link above
+#' for more. Delphi's [COVIDcast public
 #' dashboard](https://delphi.cmu.edu/covidcast/) is powered by this endpoint.
+#' Use [covidcast_epidata()] to list the sources and signals it holds, and
+#' `vignette("migration-guide")` to find their V5 equivalents.
 #'
 #' @examplesIf curl::has_internet() && Sys.getenv("DELPHI_EPIDATA_KEY") != ""
 #'
@@ -1265,7 +1261,7 @@ pub_covidcast_meta <- function(
 #' )
 #'
 #' @inheritParams .epidatr_shared_params
-#' @param source string. The data source to query (see:
+#' @param source string. The Epidata API source identifier to query (see:
 #'   <https://cmu-delphi.github.io/delphi-epidata/api/covidcast_signals.html>).
 #' @param signals string. The signals to query from a specific source (see:
 #'   <https://cmu-delphi.github.io/delphi-epidata/api/covidcast_signals.html>).
@@ -1274,12 +1270,11 @@ pub_covidcast_meta <- function(
 #' @param geo_values character. The geographies to return. Defaults to all
 #'  ("*") geographies within requested geographic resolution (see:
 #'  <https://cmu-delphi.github.io/delphi-epidata/api/covidcast_geography.html>.).
-#' @return [`tibble::tibble`]
+#' @inherit .epidatr_shared_params return
 #'
 #' @inheritSection .epidatr_shared_params Data Versioning
 #'
-#' @seealso [pub_covidcast_meta()], [covidcast_epidata()], [epirange()]
-#' @inheritSection .epidatr_shared_params See also
+#' @seealso [pub_covidcast_meta()], [covidcast_epidata()], [epirange()], `vignette("signal-discovery")`
 #' @keywords endpoint
 #' @export
 pub_covidcast <- function(
@@ -1297,7 +1292,6 @@ pub_covidcast <- function(
 ) {
   rlang::check_dots_empty()
   warn_v4_sunset("pub_covidcast")
-
   # Check parameters
   if (
     missing(source) ||
@@ -1310,42 +1304,36 @@ pub_covidcast <- function(
       class = "epidatr__pub_covidcast__missing_required_args"
     )
   }
-
-  if (sum(!is.null(issues), !is.null(lag), !is.null(as_of)) > 1) {
-    cli::cli_abort(
-      "`issues`, `lag`, and `as_of` are mutually exclusive",
-      class = "epidatr__pub_covidcast__too_many_issue_params"
-    )
-  }
-
+  assert_exclusive(
+    issues = issues,
+    lag = lag,
+    as_of = as_of,
+    class = "epidatr__pub_covidcast__too_many_issue_params"
+  )
   assert_character_param("data_source", source, len = 1)
   assert_character_param("signals", signals)
   assert_character_param("time_type", time_type, len = 1)
   assert_character_param("geo_type", geo_type, len = 1)
-  time_values <- validate_timeset_input("time_values", time_values)
+  # Check time_type first so a typo like "epiweek" gets a clear error, and so
+  # the values below can be checked against it.
+  checkmate::assert_subset(time_type, c("day", "week"))
+  time_values <- validate_timeset_input("time_values", time_values, granularity = time_type)
   assert_character_param("geo_values", geo_values)
   as_of <- validate_date_input("as_of", as_of, len = 1, required = FALSE)
-  issues <- validate_timeset_input("issues", issues, required = FALSE)
+  issues <- validate_timeset_input("issues", issues, required = FALSE, granularity = time_type)
   assert_integerish_param("lag", lag, len = 1, required = FALSE)
-
   if (source == "nchs-mortality" && time_type != "week") {
     cli::cli_abort(
       "{source} data is only available at the week level",
       class = "epidatr__nchs_week_only"
     )
   }
-
   if (source == "nssp" && time_type != "week") {
     cli::cli_abort(
       "{source} data is only available at the week level",
       class = "epidatr__nchs_week_only"
     )
   }
-
-  # TODO: This should probably be done in the create_epidata_call function. But
-  # this is a quick fix for now.
-  checkmate::assert_subset(time_type, c("day", "week"))
-
   create_epidata_call(
     "covidcast/",
     list(
@@ -1384,17 +1372,11 @@ pub_covidcast <- function(
       create_epidata_field_info("geo_value", "text"),
       create_epidata_field_info(
         "time_value",
-        switch(time_type,
-          day = "date",
-          week = "epiweek"
-        )
+        switch(time_type, day = "date", week = "epiweek")
       ),
       create_epidata_field_info(
         "issue",
-        switch(time_type,
-          day = "date",
-          week = "epiweek"
-        )
+        switch(time_type, day = "date", week = "epiweek")
       ),
       create_epidata_field_info("lag", "int"),
       create_epidata_field_info("value", "float"),
@@ -1408,22 +1390,20 @@ pub_covidcast <- function(
   ) %>%
     fetch(fetch_args = fetch_args)
 }
-
-#' Get cast-API source metadata
+#' Get V5 API source metadata
 #'
 #' @description
-#' `epidata_meta` returns source-level metadata from the cast-API,
+#' `epidata_meta` returns source-level metadata from the V5 API,
 #' including `report_time` ranges, `reference_time` ranges, and lists of
 #' available signals and geo types.
 #'
-#' @param source string. The data source to query. If `NULL` (default), returns
+#' @param source string. The Epidata API source identifier to query. If `NULL` (default), returns
 #'   metadata for all available sources. If specified, returns metadata for
 #'   the given source.
 #' @inheritParams .epidatr_shared_params
 #' @return list. If `source` is `NULL`, a named list of source metadata objects.
 #'   If `source` is specified, the metadata list for that source.
-#' @seealso [epidata_snapshot()], [epidata_archive()], [epidata()], [epirange()]
-#' @inheritSection .epidatr_shared_params See also
+#' @seealso [epidata_snapshot()], [epidata_archive()], [epidata()], [epirange()], `vignette("signal-discovery")`
 #' @keywords endpoint
 #' @export
 epidata_meta <- function(source = NULL, fetch_args = fetch_args_list()) {
@@ -1440,8 +1420,7 @@ epidata_meta <- function(source = NULL, fetch_args = fetch_args_list()) {
   }
   res
 }
-
-#' cast-API snapshot and archive queries
+#' V5 API snapshot and archive queries
 #'
 #' @description
 #' - `epidata_snapshot` fetches a snapshot of signals as they appeared at a
@@ -1455,35 +1434,44 @@ epidata_meta <- function(source = NULL, fetch_args = fetch_args_list()) {
 #' e.g. NWSS: <https://cmu-delphi.github.io/delphi-epidata/api/v5-signals/nwss.html>.
 #'
 #' @inheritParams pub_covidcast
-#' @param source string. The data source to query (e.g., `"nssp"`, `"nhsn"`).
+#' @param source string. The Epidata API source identifier to query (e.g., `"nssp"`, `"nhsn"`).
 #'   Use [epidata_meta()] to discover available sources.
+#' @param geo_values Optional. Geographies to return, as a character vector,
+#'   a list, or comma-joined strings (e.g., `"ca,fl"`). `NULL` (default) or
+#'   `"*"` returns all geographies for the `geo_type`.
 #' @param signals character vector. One or more signals to query for the given
 #'   source; comma-joined strings (e.g., `"sig1,sig2"`) are also accepted. Use
 #'   [epidata_meta()] to discover available signals. All signals are sent
-#'   comma-joined in a single request per geo type (the cast-API only accepts
+#'   comma-joined in a single request per geo type (the V5 API only accepts
 #'   one geo type per request) and the results are combined.
 #' @param geo_type character vector. One or more geography types to query
 #'   (e.g., `"state"`, `"nation"`, `"county"`); comma-joined strings are also
 #'   accepted. Use [epidata_meta()] to discover available geo types for a given
 #'   source and signal.
 #' @param reference_time [`timeset`]. Reference time to return (filters on the
-#'   `reference_time` column). Supports individual dates or [`epirange()`].
-#'   Defaults to all (`"*"`). Filtered locally after the API call.
+#'   `reference_time` column). Supports individual dates, [`epirange()`], or
+#'   filter expressions like `">=2024-01-01"`, `"2024-01-01:2024-03-31"`,
+#'   `"2024-01-01:"`, and `":2024-03-31"`. Several values match as OR, up to
+#'   128 distinct values; for more, request one `epirange()` and filter the
+#'   result. `NULL` (default) or `"*"` returns all reference times.
 #' @param fill_method string. Optional filter to an imputation method.
 #'   The API provides alternatives of the same signal differing in how
 #'   nulls were handled during geographic aggregation: `"source"` means no
-#'   imputation or aggregation (raw source data), `"fill_ave"` fills nulls with
-#'   the average of neighboring values, and `"fill_zero"` fills nulls with zero.
+#'   imputation or aggregation (raw source data), `"ave"` fills nulls with
+#'   the average of neighboring values, and `"zero"` fills nulls with zero.
 #'   `NULL` (default) returns all fill methods.
 #' @param snapshot_date Date, `POSIXt`, UTC timestamp string (e.g.
 #'   `"2025-10-16T13:45:00Z"`), or `NULL`. The snapshot returns the
-#'   version of the data that was current then. `NULL` returns the latest
-#'   available version.
+#'   version of the data that was current at the end of that UTC day. The
+#'   time of day is ignored, so `"2025-10-16T10:00:00Z"` and `"2025-10-16"`
+#'   return the same release. `NULL` returns the latest available version.
 #' @param as_of `r lifecycle::badge("deprecated")` Use `snapshot_date` instead.
 #' @param report_time String or [`epirange()`]. A filter on the `report_time`
 #'   column. Accepts comparison operators (e.g., `"<2025-10-16"`,
 #'   `">=2025-10-16"`, or `"<=2025-10-16T13:45:00Z"` for a UTC timestamp
-#'   bound) or an [`epirange()`] for an inclusive date range.
+#'   bound) or an [`epirange()`] for an inclusive date range. The server
+#'   reads a timestamp bound as its UTC date, so
+#'   `"<=2025-10-16T13:45:00Z"` means `"<=2025-10-16"`.
 #'   Bare dates and the `"="` operator are not accepted: use `snapshot_date`
 #'   for point-in-time data. Internally maps to the `report_time_query` API
 #'   parameter.
@@ -1493,8 +1481,8 @@ epidata_meta <- function(source = NULL, fetch_args = fetch_args_list()) {
 #'   `pcr_target = "sars-cov-2"` or `sample_index = c("a", "b")`. Each key
 #'   accepts one or more values (matched as OR) and is sent server-side via the
 #'   `extra_keys` API parameter to shrink the download. Passing more than 10
-#'   values for a key warns. Unlike
-#' @return [`tibble::tibble`]
+#'   values for a key warns.
+#' @inherit .epidatr_shared_params return
 #'
 #' @section Data Versioning:
 #' `epidata` supports two mutually exclusive versioning arguments. Pass
@@ -1509,25 +1497,21 @@ epidata_meta <- function(source = NULL, fetch_args = fetch_args_list()) {
 #' [epidata_meta()]. Otherwise, an empty result warns rather than failing
 #' silently: a warning of class `epidatr__empty_signals` if only some of the
 #' requested signals returned no data, or `epidatr__empty_result` if the whole
-#' query came back empty (whether because the server had no matching rows, or
-#' because the local `geo_values`/`reference_time` filters dropped everything
-#' the server returned). Pass `fetch_args_list(return_empty = TRUE)` to
+#' query came back empty. Pass `fetch_args_list(return_empty = TRUE)` to
 #' suppress these errors and warnings and get an empty tibble back instead.
 #'
-#' @seealso [epidata_meta()], [epirange()]
-#' @inheritSection .epidatr_shared_params See also
+#' @seealso [epidata_meta()], [epirange()], `vignette("signal-discovery")`
 #' @keywords endpoint
-#' @name cast_api_queries
+#' @name v5_api_queries
 NULL
-
-#' @rdname cast_api_queries
+#' @rdname v5_api_queries
 #' @export
 epidata_snapshot <- function(
   source,
   signals,
   geo_type,
-  geo_values = "*",
-  reference_time = "*",
+  geo_values = NULL,
+  reference_time = NULL,
   time_values = lifecycle::deprecated(),
   ...,
   fill_method = NULL,
@@ -1541,9 +1525,7 @@ epidata_snapshot <- function(
       class = "epidatr__epidata__missing_required_args"
     )
   }
-
   extra_keys <- .serialize_key_filters(rlang::list2(...))
-
   if (lifecycle::is_present(as_of)) {
     lifecycle::deprecate_warn(
       "1.3.0",
@@ -1555,7 +1537,6 @@ epidata_snapshot <- function(
     )
     snapshot_date <- as_of
   }
-
   if (lifecycle::is_present(time_values)) {
     lifecycle::deprecate_warn(
       "1.3.0",
@@ -1567,37 +1548,27 @@ epidata_snapshot <- function(
     )
     reference_time <- time_values
   }
-
   assert_character_param("source", source, len = 1)
   assert_character_param("signals", signals)
   assert_character_param("geo_type", geo_type)
-  assert_character_param("geo_values", geo_values)
   assert_character_param("fill_method", fill_method, len = 1, required = FALSE)
   assert_report_time_param("snapshot_date", snapshot_date, len = 1, required = FALSE)
-  if (!is.null(snapshot_date)) {
-    snapshot_date <- format_report_time_bound(snapshot_date)
-  }
-
-  parsed_reference_times <- validate_timeset_input(
-    "reference_time",
-    reference_time
-  )
-
   # Accept comma-joined signal/geo_type strings.
-  signals <- unique(unlist(strsplit(signals, ",", fixed = TRUE)))
-  geo_type <- unique(unlist(strsplit(geo_type, ",", fixed = TRUE)))
-
-  # One request per geo_type. The cast-API accepts a single geo_type per query,
+  signals <- split_comma_param("signals", signals)
+  geo_type <- split_comma_param("geo_type", geo_type)
+  # One request per geo_type. The V5 API accepts a single geo_type per query,
   # but signals are sent comma-joined in one request each.
-  fetched <- purrr::map(geo_type, function(g) {
+  fetched <- lapply(geo_type, function(g) {
     create_epidata_call(
       endpoint = "snapshot/",
       params = list(
         source = source,
         signal = signals,
         geo_type = g,
+        geo_value = format_geo_values(geo_values),
+        reference_times = format_time_filter(reference_time, "reference_time"),
         fill_method = fill_method,
-        snapshot_date = snapshot_date,
+        snapshot_date = format_report_time_bound(snapshot_date),
         extra_keys = extra_keys,
         limit = fetch_args$limit
       ),
@@ -1625,25 +1596,20 @@ epidata_snapshot <- function(
   if (fetch_args$dry_run) {
     return(if (length(fetched) == 1) fetched[[1]] else fetched)
   }
-
-  fetched <- vctrs::vec_rbind(!!!fetched)
-  res <- fetched %>%
-    .cast_filter(geo_values, reference_time, parsed_reference_times)
+  res <- vctrs::vec_rbind(!!!fetched)
   attr(res, "cast_source") <- source # lets epidata_aux() recover the source
   attr(res, "cast_kind") <- "snapshot" # single-version view -> uniform aux merge
-
-  .check_cast_empty(res, fetched, source, signals, geo_type, fetch_args)
+  .check_cast_empty(res, source, signals, geo_type, fetch_args)
   res
 }
-
-#' @rdname cast_api_queries
+#' @rdname v5_api_queries
 #' @export
 epidata_archive <- function(
   source,
   signals,
   geo_type,
-  geo_values = "*",
-  reference_time = "*",
+  geo_values = NULL,
+  reference_time = NULL,
   time_values = lifecycle::deprecated(),
   ...,
   fill_method = NULL,
@@ -1657,15 +1623,11 @@ epidata_archive <- function(
       class = "epidatr__epidata__missing_required_args"
     )
   }
-
   extra_keys <- .serialize_key_filters(rlang::list2(...))
-
   assert_character_param("source", source, len = 1)
   assert_character_param("signals", signals)
   assert_character_param("geo_type", geo_type)
-  assert_character_param("geo_values", geo_values)
   assert_character_param("fill_method", fill_method, len = 1, required = FALSE)
-
   if (lifecycle::is_present(time_values)) {
     lifecycle::deprecate_warn(
       "1.3.0",
@@ -1688,28 +1650,22 @@ epidata_archive <- function(
     )
     report_time <- issues
   }
-
-  parsed_reference_times <- validate_timeset_input(
-    "reference_time",
-    reference_time
-  )
-  version_query <- validate_version_query(report_time)
-
   # Accept comma-joined signal/geo_type strings.
-  signals <- unique(unlist(strsplit(signals, ",", fixed = TRUE)))
-  geo_type <- unique(unlist(strsplit(geo_type, ",", fixed = TRUE)))
-
-  # One request per geo_type: the cast-API accepts a single geo_type per query,
+  signals <- split_comma_param("signals", signals)
+  geo_type <- split_comma_param("geo_type", geo_type)
+  # One request per geo_type: the V5 API accepts a single geo_type per query,
   # but signals are sent comma-joined in one request each.
-  fetched <- purrr::map(geo_type, function(g) {
+  fetched <- lapply(geo_type, function(g) {
     create_epidata_call(
       endpoint = "archive/",
       params = list(
         source = source,
         signal = signals,
         geo_type = g,
+        geo_value = format_geo_values(geo_values),
+        reference_times = format_time_filter(reference_time, "reference_time"),
         fill_method = fill_method,
-        report_time_query = version_query,
+        report_time_query = format_time_filter(report_time, "report_time", bare_dates = FALSE),
         extra_keys = extra_keys,
         limit = fetch_args$limit
       ),
@@ -1737,18 +1693,13 @@ epidata_archive <- function(
   if (fetch_args$dry_run) {
     return(if (length(fetched) == 1) fetched[[1]] else fetched)
   }
-
-  fetched <- vctrs::vec_rbind(!!!fetched)
-  res <- fetched %>%
-    .cast_filter(geo_values, reference_time, parsed_reference_times)
+  res <- vctrs::vec_rbind(!!!fetched)
   attr(res, "cast_source") <- source # lets epidata_aux() recover the source
   attr(res, "cast_kind") <- "archive" # per-row revision history -> as-of aux merge
-
-  .check_cast_empty(res, fetched, source, signals, geo_type, fetch_args)
+  .check_cast_empty(res, source, signals, geo_type, fetch_args)
   res
 }
-
-#' Fetch the declared aux key columns for a source from the cast-API
+#' Fetch the declared aux key columns for a source from the V5 API
 #' `metadata/aux_schema/` endpoint.
 #' @keywords internal
 .aux_key_columns <- function(source, fetch_args) {
@@ -1761,11 +1712,10 @@ epidata_archive <- function(
     request_epidata(fetch_args = fetch_args)
   schema[[source]]$key_columns
 }
-
 #' Fetch V5 auxiliary data
 #'
 #' @description
-#' Fetch auxiliary data associated with a cast signal.
+#' Fetch auxiliary data associated with a V5 API signal.
 #'
 #' You can pass a source string to fetch the auxiliary data directly. Alternatively,
 #' you can pass the output of [epidata_snapshot()] or [epidata_archive()]. In this
@@ -1776,22 +1726,26 @@ epidata_archive <- function(
 #' docs, e.g. NWSS:
 #' <https://cmu-delphi.github.io/delphi-epidata/api/v5-signals/nwss.html>.
 #'
-#' @param source A source string to retrieve auxiliary data directly, or a tibble returned by
+#' @param source An Epidata API source identifier string to retrieve auxiliary data directly, or a tibble returned by
 #'   [epidata_snapshot()] or [epidata_archive()] to merge the data onto (its
 #'   source is recovered automatically).
 #' @param reference_time [`timeset`]. Reference time to return (filters on the
 #'   `reference_time` column). Supports individual dates or [`epirange()`].
-#'   Only used when `source` is a string.
+#'   `NULL` (default) or `"*"` returns all reference times. Only used when
+#'   `source` is a string.
 #' @param snapshot_date Date, `POSIXt`, UTC timestamp string (e.g.
 #'   `"2025-10-16T13:45:00Z"`), `"latest"`, or `NULL`. Return auxiliary data
-#'   as it appeared at this date or instant (one row per key, the most recent
-#'   version active then). `"latest"` uses today's date. Use `NULL` (default)
+#'   as it appeared at the end of this UTC day (one row per key, the most
+#'   recent version active then). The time of day is ignored.
+#'   `"latest"` uses today's date. Use `NULL` (default)
 #'   to return the full version history filtered by `report_time`. Mutually
 #'   exclusive with `report_time`. Only used when `source` is a string.
 #' @param report_time String or [`epirange()`] specifying the version of the
 #'   auxiliary data to retrieve. Accepts comparison operators (e.g.,
 #'   `"<2025-10-16"`, `">=2025-10-16"`, or `"<=2025-10-16T13:45:00Z"` for a
 #'   UTC timestamp bound) or an [`epirange()`] for an inclusive date range.
+#'   The server reads a timestamp bound as its UTC date, so
+#'   `"<=2025-10-16T13:45:00Z"` means `"<=2025-10-16"`.
 #'   Bare dates and the `"="` operator are not accepted: use
 #'   `snapshot_date` for point-in-time data. Mutually exclusive with
 #'   `snapshot_date`. Only used when `source` is a string.
@@ -1813,13 +1767,12 @@ epidata_archive <- function(
 epidata_aux <- function(source, ...) {
   UseMethod("epidata_aux")
 }
-
 #' @rdname epidata_aux
 #' @export
 epidata_aux.default <- function(
   source,
   ...,
-  reference_time = "*",
+  reference_time = NULL,
   time_values = lifecycle::deprecated(),
   snapshot_date = NULL,
   report_time = "*",
@@ -1829,7 +1782,6 @@ epidata_aux.default <- function(
 ) {
   key_filters <- rlang::list2(...)
   assert_character_param("source", source, len = 1)
-
   if (lifecycle::is_present(time_values)) {
     lifecycle::deprecate_warn(
       "1.3.0",
@@ -1860,39 +1812,29 @@ epidata_aux.default <- function(
     )
   }
 
-  parsed_reference_times <- validate_timeset_input(
-    "reference_time",
-    reference_time
-  )
+  parsed_reference_times <- validate_timeset_input("reference_time", reference_time, required = FALSE)
+  assert_valid_epiweeks("reference_time", parsed_reference_times)
 
   if (identical(snapshot_date, "latest")) {
-    snapshot_date <- Sys.Date()
+    # the API's dates are UTC; a local date can be a day behind
+    snapshot_date <- utc_today()
   }
 
-  if (!is.null(snapshot_date)) {
-    assert_report_time_param("snapshot_date", snapshot_date, len = 1, required = FALSE)
-    snapshot_date_str <- format_report_time_bound(snapshot_date)
-    report_time_query <- NULL
-  } else {
-    snapshot_date_str <- NULL
-    report_time_query <- validate_version_query(report_time)
-  }
+  assert_report_time_param("snapshot_date", snapshot_date, len = 1, required = FALSE)
 
   filtered_keys <- .serialize_key_filters(key_filters)
   if (!is.null(columns)) {
     columns <- paste(columns, collapse = ",")
   }
-
   # Value columns come through as character,
   # so silence the "unspecified fields" warning.
   fetch_args$disable_missing_meta_warning <- TRUE
-
-  create_epidata_call(
+  res <- create_epidata_call(
     endpoint = "aux_data/",
     params = list(
       source = source,
-      snapshot_date = snapshot_date_str,
-      report_time_query = report_time_query,
+      snapshot_date = format_report_time_bound(snapshot_date),
+      report_time_query = format_time_filter(report_time, "report_time", bare_dates = FALSE),
       filtered_keys = filtered_keys,
       columns = columns,
       limit = fetch_args$limit
@@ -1910,10 +1852,13 @@ epidata_aux.default <- function(
     api_version = "cast",
     response_format = "csv"
   ) %>%
-    fetch(fetch_args = fetch_args) %>%
-    .cast_filter("*", reference_time, parsed_reference_times)
-}
+    fetch(fetch_args = fetch_args)
 
+  if (!inherits(res, "data.frame")) {
+    return(res)
+  }
+  filter_by_timeset(res, "reference_time", parsed_reference_times)
+}
 #' @rdname epidata_aux
 #' @export
 epidata_aux.data.frame <- function(
@@ -1934,7 +1879,7 @@ epidata_aux.data.frame <- function(
   if (is.null(src)) {
     cli::cli_abort(
       c(
-        "`source` is a data frame but not a tagged cast-API output",
+        "`source` is a data frame but not a tagged V5 API output",
         ">" = "Pass the result of `epidata_snapshot()` or `epidata_archive()`."
       ),
       class = "epidatr__epidata__untagged_base"
@@ -1943,18 +1888,15 @@ epidata_aux.data.frame <- function(
   if (nrow(base) == 0L) {
     return(base)
   }
-
   # Aux key columns from the schema endpoint
   keys_schema <- if (!fetch_args$dry_run) {
     .aux_key_columns(src, fetch_args)
   } else {
     NULL
   }
-
   # Aux key columns the base actually carries. Empty on dry_run.
   ver <- "report_time"
   keys <- setdiff(intersect(keys_schema, names(base)), ver)
-
   # Validate before fetching, so a doomed merge never triggers a download.
   # (skipped on dry_run)
   if (!is.null(keys_schema)) {
@@ -1964,7 +1906,6 @@ epidata_aux.data.frame <- function(
         class = "epidatr__epidata__no_merge_keys"
       )
     }
-
     dropped <- if (!is.null(columns)) setdiff(keys, columns) else character()
     if (length(dropped)) {
       cli::cli_abort(
@@ -1973,7 +1914,6 @@ epidata_aux.data.frame <- function(
       )
     }
   }
-
   # Explicit `...` filters win. Otherwise infer them from the base.
   filters <- if (length(key_filters)) {
     unknown <- setdiff(names(key_filters), keys)
@@ -1991,7 +1931,6 @@ epidata_aux.data.frame <- function(
   } else {
     list()
   }
-
   # Never need aux versions newer than the newest base report_time
   has_versions <- ver %in% names(base) && !all(is.na(base[[ver]]))
   is_snapshot <- identical(attr(base, "cast_kind"), "snapshot")
@@ -2013,7 +1952,6 @@ epidata_aux.data.frame <- function(
   if (!inherits(aux, "data.frame")) {
     return(aux) # dry run: surface the aux call
   }
-
   # Match each base dataset row to the aux version current at its report_time
   # with keys equal and aux report_time at or before the base's, keeping the newest
   match_time <- if (identical(attr(base, "cast_kind"), "snapshot")) {
@@ -2029,20 +1967,31 @@ epidata_aux.data.frame <- function(
     multiple = "any"
   )
   idx <- m$haystack[order(m$needles)]
-
+  n_unmatched <- sum(is.na(idx))
+  if (n_unmatched > 0L) {
+    cli::cli_warn(
+      c(
+        "{n_unmatched} of {length(idx)} row{?s} had no matching aux row, so the aux columns are `NA` there.",
+        "i" = "Each row needs an aux row with equal keys and a `report_time` at or before its own.",
+        "i" = if (!is.null(fetch_args$limit)) {
+          "`limit` also caps the aux request, which can drop aux rows. Try without it."
+        }
+      ),
+      class = "epidatr__epidata__aux_unmatched"
+    )
+  }
   value_cols <- setdiff(names(aux), c(names(base), ver))
   base[value_cols] <- vctrs::vec_slice(aux[value_cols], idx)
   base
 }
-
-#' @rdname cast_api_queries
+#' @rdname v5_api_queries
 #' @export
 epidata <- function(
   source,
   signals,
   geo_type,
-  geo_values = "*",
-  reference_time = "*",
+  geo_values = NULL,
+  reference_time = NULL,
   time_values = lifecycle::deprecated(),
   ...,
   fill_method = NULL,
@@ -2061,7 +2010,6 @@ epidata <- function(
       class = "epidatr__epidata__version_and_as_of_exclusive"
     )
   }
-
   if (
     !is.null(report_time) ||
       lifecycle::is_present(issues) ||
@@ -2097,8 +2045,10 @@ epidata <- function(
     )
   }
 }
-
 #' Delphi's ILINet outpatient doctor visits forecasts
+#'
+#' @templateVar type historic
+#' @template deprecated-endpoint
 #' @description
 #' API docs: <https://cmu-delphi.github.io/delphi-epidata/api/delphi.html>
 #'
@@ -2122,10 +2072,8 @@ pub_delphi <- function(
   fetch_args = fetch_args_list()
 ) {
   note_frozen_endpoint("pub_delphi")
-
   assert_character_param("system", system)
-  epiweek <- validate_timeset_input("epiweek", epiweek, len = 1)
-
+  epiweek <- validate_timeset_input("epiweek", epiweek, len = 1, granularity = "week")
   create_epidata_call(
     "delphi/",
     list(system = system, epiweek = epiweek),
@@ -2137,8 +2085,10 @@ pub_delphi <- function(
   ) %>%
     request_epidata(fetch_args = fetch_args, simplify = FALSE)
 }
-
 #' Delphi's PAHO dengue nowcasts (North and South America)
+#'
+#' @templateVar type historic
+#' @template deprecated-endpoint
 #' @description
 #' API docs: <https://cmu-delphi.github.io/delphi-epidata/api/dengue_nowcast.html>
 #'
@@ -2152,7 +2102,7 @@ pub_delphi <- function(
 #' @inheritParams .epidatr_shared_params
 #' @param locations character. List of locations to fetch.
 #'   See the [codes for countries and territories in the Americas](https://cmu-delphi.github.io/delphi-epidata/api/geographic_codes.html#countries-and-territories-in-the-americas). # nolint
-#' @return [`tibble::tibble`]
+#' @inherit .epidatr_shared_params return
 #' @inheritSection .epidatr_shared_params See also
 #' @keywords endpoint
 #' @export
@@ -2162,12 +2112,9 @@ pub_dengue_nowcast <- function(
   fetch_args = fetch_args_list()
 ) {
   note_frozen_endpoint("pub_dengue_nowcast")
-
   epiweeks <- get_wildcard_equivalent_dates(epiweeks, "week")
-
   assert_character_param("locations", locations)
-  epiweeks <- validate_timeset_input("epiweeks", epiweeks)
-
+  epiweeks <- validate_timeset_input("epiweeks", epiweeks, granularity = "week")
   create_epidata_call(
     "dengue_nowcast/",
     list(locations = locations, epiweeks = epiweeks),
@@ -2180,8 +2127,10 @@ pub_dengue_nowcast <- function(
   ) %>%
     fetch(fetch_args = fetch_args)
 }
-
 #' PAHO dengue digital surveillance sensors (North and South America)
+#'
+#' @templateVar type historic
+#' @template deprecated-endpoint
 #' @description
 #' API docs: <https://cmu-delphi.github.io/delphi-epidata/api/dengue_sensors.html>
 #'
@@ -2200,7 +2149,7 @@ pub_dengue_nowcast <- function(
 #'   See the [codes for countries and territories in the Americas](https://cmu-delphi.github.io/delphi-epidata/api/geographic_codes.html#countries-and-territories-in-the-americas). # nolint
 #' @param names character. List of sensor names to fetch.
 #'   See the [available sensors](https://cmu-delphi.github.io/delphi-epidata/api/dengue_sensors.html#available-sensors).
-#' @return [`tibble::tibble`]
+#' @inherit .epidatr_shared_params return
 #' @inheritSection .epidatr_shared_params See also
 #' @keywords endpoint
 #' @export
@@ -2212,14 +2161,11 @@ pvt_dengue_sensors <- function(
   fetch_args = fetch_args_list()
 ) {
   note_frozen_endpoint("pvt_dengue_sensors")
-
   epiweeks <- get_wildcard_equivalent_dates(epiweeks, "week")
-
   assert_character_param("auth", auth, len = 1)
   assert_character_param("names", names)
   assert_character_param("locations", locations)
-  epiweeks <- validate_timeset_input("epiweeks", epiweeks)
-
+  epiweeks <- validate_timeset_input("epiweeks", epiweeks, granularity = "week")
   create_epidata_call(
     "dengue_sensors/",
     list(
@@ -2237,8 +2183,10 @@ pvt_dengue_sensors <- function(
   ) %>%
     fetch(fetch_args = fetch_args)
 }
-
 #' ECDC ILI incidence (Europe)
+#'
+#' @templateVar type historic
+#' @template deprecated-endpoint
 #' @description
 #' API docs: <https://cmu-delphi.github.io/delphi-epidata/api/ecdc_ili.html>.
 #'
@@ -2256,7 +2204,7 @@ pvt_dengue_sensors <- function(
 #' @inheritParams .epidatr_shared_params
 #' @param regions character. List of regions to fetch.
 #'   See the [codes for European countries](https://cmu-delphi.github.io/delphi-epidata/api/geographic_codes.html#european-countries). # nolint
-#' @return [`tibble::tibble`]
+#' @inherit .epidatr_shared_params return
 #'
 #' @inheritSection .epidatr_shared_params Data Versioning
 #'
@@ -2273,17 +2221,12 @@ pub_ecdc_ili <- function(
 ) {
   rlang::check_dots_empty()
   note_frozen_endpoint("pub_ecdc_ili")
-
   epiweeks <- get_wildcard_equivalent_dates(epiweeks, "week")
-
   assert_character_param("regions", regions)
-  epiweeks <- validate_timeset_input("epiweeks", epiweeks)
-  issues <- validate_timeset_input("issues", issues, required = FALSE)
+  epiweeks <- validate_timeset_input("epiweeks", epiweeks, granularity = "week")
+  issues <- validate_timeset_input("issues", issues, required = FALSE, granularity = "week")
   assert_integerish_param("lag", lag, len = 1, required = FALSE)
-
-  if (!missing(issues) && !missing(lag)) {
-    stop("`issues` and `lag` are mutually exclusive")
-  }
+  assert_exclusive(issues = issues, lag = lag)
   create_epidata_call(
     "ecdc_ili/",
     list(
@@ -2303,9 +2246,9 @@ pub_ecdc_ili <- function(
   ) %>%
     fetch(fetch_args = fetch_args)
 }
-
 #' CDC FluSurv flu hospitalizations
-#' @template v4-sunset
+#' @templateVar type migrating
+#' @template deprecated-endpoint
 #' @description
 #' API docs: <https://cmu-delphi.github.io/delphi-epidata/api/flusurv.html>.
 #'
@@ -2325,7 +2268,7 @@ pub_ecdc_ili <- function(
 #' @param locations character. List of locations to fetch.
 #'   See [geographic codes](https://cmu-delphi.github.io/delphi-epidata/api/geographic_codes.html#flusurv-locations)
 #'   for details.
-#' @return [`tibble::tibble`]
+#' @inherit .epidatr_shared_params return
 #'
 #' @inheritSection .epidatr_shared_params Data Versioning
 #'
@@ -2342,17 +2285,12 @@ pub_flusurv <- function(
 ) {
   rlang::check_dots_empty()
   warn_v4_sunset("pub_flusurv")
-
   epiweeks <- get_wildcard_equivalent_dates(epiweeks, "week")
-
   assert_character_param("locations", locations)
-  epiweeks <- validate_timeset_input("epiweeks", epiweeks)
-  issues <- validate_timeset_input("issues", issues, required = FALSE)
+  epiweeks <- validate_timeset_input("epiweeks", epiweeks, granularity = "week")
+  issues <- validate_timeset_input("issues", issues, required = FALSE, granularity = "week")
   assert_integerish_param("lag", lag, len = 1, required = FALSE)
-
-  if (!missing(issues) && !missing(lag)) {
-    stop("`issues` and `lag` are mutually exclusive")
-  }
+  assert_exclusive(issues = issues, lag = lag)
   create_epidata_call(
     "flusurv/",
     list(
@@ -2400,9 +2338,9 @@ pub_flusurv <- function(
   ) %>%
     fetch(fetch_args = fetch_args)
 }
-
 #' CDC FluView flu tests from clinical labs
-#' @template v4-sunset
+#' @templateVar type migrating
+#' @template deprecated-endpoint
 #' @description
 #' API docs: <https://cmu-delphi.github.io/delphi-epidata/api/fluview_clinical.html>
 #'
@@ -2418,7 +2356,7 @@ pub_flusurv <- function(
 #'   for upstate New York. Full list of locations is available
 #'   [here](https://cmu-delphi.github.io/delphi-epidata/api/geographic_codes.html#us-regions-and-states)
 #'   and [here](https://cmu-delphi.github.io/delphi-epidata/api/geographic_codes.html#fluview-cities).
-#' @return [`tibble::tibble`]
+#' @inherit .epidatr_shared_params return
 #'
 #' @inheritSection .epidatr_shared_params Data Versioning
 #'
@@ -2435,17 +2373,12 @@ pub_fluview_clinical <- function(
 ) {
   rlang::check_dots_empty()
   warn_v4_sunset("pub_fluview_clinical")
-
   epiweeks <- get_wildcard_equivalent_dates(epiweeks, "week")
-
   assert_character_param("regions", regions)
-  epiweeks <- validate_timeset_input("epiweeks", epiweeks)
-  issues <- validate_timeset_input("issues", issues, required = FALSE)
+  epiweeks <- validate_timeset_input("epiweeks", epiweeks, granularity = "week")
+  issues <- validate_timeset_input("issues", issues, required = FALSE, granularity = "week")
   assert_integerish_param("lag", lag, len = 1, required = FALSE)
-
-  if (!missing(issues) && !missing(lag)) {
-    stop("`issues` and `lag` are mutually exclusive")
-  }
+  assert_exclusive(issues = issues, lag = lag)
   create_epidata_call(
     "fluview_clinical/",
     list(
@@ -2470,17 +2403,11 @@ pub_fluview_clinical <- function(
   ) %>%
     fetch(fetch_args = fetch_args)
 }
-
 #' Metadata for the FluView endpoint
-#' @description
-#' This is a V4 endpoint. Starting in October 2026, it is tentatively
-#' deprecated in favor of the V5 API. The new API can be accessed via the
-#' [epidata_snapshot()], [epidata_archive()], and [epidata_meta()] functions.
-#' For more details on the changes, refer to `vignette("migration-guide")`,
-#' and visit the [V5 signals
-#' documentation](https://cmu-delphi.github.io/delphi-epidata/api/v5_signals.html)
-#' to see which sources are currently available.
 #'
+#' @templateVar type migrating
+#' @template deprecated-endpoint
+#' @description
 #' API docs: <https://cmu-delphi.github.io/delphi-epidata/api/fluview_meta.html>
 #'
 #' @examplesIf curl::has_internet() && Sys.getenv("DELPHI_EPIDATA_KEY") != ""
@@ -2489,14 +2416,12 @@ pub_fluview_clinical <- function(
 #'
 #' @inheritParams .epidatr_shared_params
 #'
-#' @return [`tibble::tibble`]
-#' @seealso [`pub_fluview()`]
-#' @inheritSection .epidatr_shared_params See also
+#' @inherit .epidatr_shared_params return
+#' @seealso [`pub_fluview()`], `vignette("signal-discovery")`
 #' @keywords endpoint
 #' @export
 pub_fluview_meta <- function(fetch_args = fetch_args_list()) {
   warn_v4_sunset("pub_fluview_meta")
-
   create_epidata_call(
     "fluview_meta/",
     list(),
@@ -2508,10 +2433,9 @@ pub_fluview_meta <- function(fetch_args = fetch_args_list()) {
   ) %>%
     fetch(fetch_args = fetch_args)
 }
-
-
 #' CDC FluView ILINet outpatient doctor visits
-#' @template v4-sunset
+#' @templateVar type migrating
+#' @template deprecated-endpoint
 #' @description
 #' API docs: <https://cmu-delphi.github.io/delphi-epidata/api/fluview.html>. For
 #'
@@ -2530,7 +2454,7 @@ pub_fluview_meta <- function(fetch_args = fetch_args_list()) {
 #'
 #' @inheritParams pub_fluview_clinical
 #' @inheritParams .epidatr_shared_params
-#' @return [`tibble::tibble`]
+#' @inherit .epidatr_shared_params return
 #'
 #' @inheritSection .epidatr_shared_params Data Versioning
 #'
@@ -2548,19 +2472,13 @@ pub_fluview <- function(
 ) {
   rlang::check_dots_empty()
   warn_v4_sunset("pub_fluview")
-
   epiweeks <- get_wildcard_equivalent_dates(epiweeks, "week")
-
   assert_character_param("regions", regions)
-  epiweeks <- validate_timeset_input("epiweeks", epiweeks)
-  issues <- validate_timeset_input("issues", issues, required = FALSE)
+  epiweeks <- validate_timeset_input("epiweeks", epiweeks, granularity = "week")
+  issues <- validate_timeset_input("issues", issues, required = FALSE, granularity = "week")
   assert_integerish_param("lag", lag, len = 1, required = FALSE)
   assert_character_param("auth", auth, len = 1, required = FALSE)
-
-  if (!is.null(issues) && !is.null(lag)) {
-    stop("`issues` and `lag` are mutually exclusive")
-  }
-
+  assert_exclusive(issues = issues, lag = lag)
   create_epidata_call(
     "fluview/",
     list(
@@ -2591,8 +2509,10 @@ pub_fluview <- function(
   ) %>%
     fetch(fetch_args = fetch_args)
 }
-
 #' Google Flu Trends flu search volume
+#'
+#' @templateVar type historic
+#' @template deprecated-endpoint
 #' @description
 #' API docs: <https://cmu-delphi.github.io/delphi-epidata/api/gft.html>
 #'
@@ -2613,7 +2533,7 @@ pub_fluview <- function(
 #'
 #' @inheritParams .epidatr_shared_params
 #'
-#' @return [`tibble::tibble`]
+#' @inherit .epidatr_shared_params return
 #' @inheritSection .epidatr_shared_params See also
 #' @keywords endpoint
 #' @export
@@ -2623,12 +2543,9 @@ pub_gft <- function(
   fetch_args = fetch_args_list()
 ) {
   note_frozen_endpoint("pub_gft")
-
   epiweeks <- get_wildcard_equivalent_dates(epiweeks, "week")
-
   assert_character_param("locations", locations)
-  epiweeks <- validate_timeset_input("epiweeks", epiweeks)
-
+  epiweeks <- validate_timeset_input("epiweeks", epiweeks, granularity = "week")
   create_epidata_call(
     "gft/",
     list(locations = locations, epiweeks = epiweeks),
@@ -2640,9 +2557,11 @@ pub_gft <- function(
   ) %>%
     fetch(fetch_args = fetch_args)
 }
-
 #' Google Health Trends health topics search volume
 #'
+#'
+#' @templateVar type historic
+#' @template deprecated-endpoint
 #' @description
 #' API docs: <https://cmu-delphi.github.io/delphi-epidata/api/ght.html>
 #'
@@ -2663,7 +2582,7 @@ pub_gft <- function(
 #'   See [geographic codes](https://cmu-delphi.github.io/delphi-epidata/api/geographic_codes.html#us-states-and-territories) # nolint
 #'   for details.
 #' @param query string. The query to be fetched.
-#' @return [`tibble::tibble`]
+#' @inherit .epidatr_shared_params return
 #' @inheritSection .epidatr_shared_params See also
 #' @keywords endpoint
 #' @export
@@ -2675,14 +2594,11 @@ pvt_ght <- function(
   fetch_args = fetch_args_list()
 ) {
   note_frozen_endpoint("pvt_ght")
-
   epiweeks <- get_wildcard_equivalent_dates(epiweeks, "week")
-
   assert_character_param("auth", auth, len = 1)
   assert_character_param("locations", locations)
-  epiweeks <- validate_timeset_input("epiweeks", epiweeks)
+  epiweeks <- validate_timeset_input("epiweeks", epiweeks, granularity = "week")
   assert_character_param("query", query, len = 1)
-
   create_epidata_call(
     "ght/",
     list(
@@ -2699,8 +2615,10 @@ pvt_ght <- function(
   ) %>%
     fetch(fetch_args = fetch_args)
 }
-
 #' KCDC ILI incidence (Korea)
+#'
+#' @templateVar type historic
+#' @template deprecated-endpoint
 #' @description
 #' API docs: <https://cmu-delphi.github.io/delphi-epidata/api/kcdc_ili.html>
 #'
@@ -2712,7 +2630,7 @@ pvt_ght <- function(
 #' @param regions character. List of regions to fetch.
 #'   See [South Korea's geographic codes](https://cmu-delphi.github.io/delphi-epidata/api/geographic_codes.html#republic-of-korea) # nolint
 #'   for details.
-#' @return [`tibble::tibble`]
+#' @inherit .epidatr_shared_params return
 #'
 #' @inheritSection .epidatr_shared_params Data Versioning
 #'
@@ -2729,17 +2647,12 @@ pub_kcdc_ili <- function(
 ) {
   rlang::check_dots_empty()
   note_frozen_endpoint("pub_kcdc_ili")
-
   epiweeks <- get_wildcard_equivalent_dates(epiweeks, "week")
-
   assert_character_param("regions", regions)
-  epiweeks <- validate_timeset_input("epiweeks", epiweeks)
-  issues <- validate_timeset_input("issues", issues, required = FALSE)
+  epiweeks <- validate_timeset_input("epiweeks", epiweeks, granularity = "week")
+  issues <- validate_timeset_input("issues", issues, required = FALSE, granularity = "week")
   assert_integerish_param("lag", lag, len = 1, required = FALSE)
-
-  if (!missing(issues) && !missing(lag)) {
-    stop("`issues` and `lag` are mutually exclusive")
-  }
+  assert_exclusive(issues = issues, lag = lag)
   create_epidata_call(
     "kcdc_ili/",
     list(
@@ -2759,8 +2672,10 @@ pub_kcdc_ili <- function(
   ) %>%
     fetch(fetch_args = fetch_args)
 }
-
 #' Metadata for the NoroSTAT endpoint
+#'
+#' @templateVar type historic
+#' @template deprecated-endpoint
 #' @description
 #' API docs: <https://cmu-delphi.github.io/delphi-epidata/api/meta_norostat.html>
 #'
@@ -2770,32 +2685,23 @@ pub_kcdc_ili <- function(
 #' }
 #' @inheritParams .epidatr_shared_params
 #' @return [`list`]
-#' @seealso [`pvt_norostat()`]
-#' @inheritSection .epidatr_shared_params See also
+#' @seealso [`pvt_norostat()`], `vignette("signal-discovery")`
 #' @keywords endpoint
 #' @export
 pvt_meta_norostat <- function(auth, fetch_args = fetch_args_list()) {
   note_frozen_endpoint("pvt_meta_norostat")
-
   assert_character_param("auth", auth, len = 1)
-
   create_epidata_call(
     "meta_norostat/",
     list(auth = auth)
   ) %>%
     request_epidata(fetch_args = fetch_args, simplify = FALSE)
 }
-
 #' Metadata for the Delphi Epidata API
-#' @description
-#' This is a V4 endpoint. Starting in October 2026, it is tentatively
-#' deprecated in favor of the V5 API. The new API can be accessed via the
-#' [epidata_snapshot()], [epidata_archive()], and [epidata_meta()] functions.
-#' For more details on the changes, refer to `vignette("migration-guide")`,
-#' and visit the [V5 signals
-#' documentation](https://cmu-delphi.github.io/delphi-epidata/api/v5_signals.html)
-#' to see which sources are currently available.
 #'
+#' @templateVar type migrating
+#' @template deprecated-endpoint
+#' @description
 #' API docs: <https://cmu-delphi.github.io/delphi-epidata/api/meta.html>
 #'
 #' @inheritParams .epidatr_shared_params
@@ -2806,12 +2712,13 @@ pvt_meta_norostat <- function(auth, fetch_args = fetch_args_list()) {
 #' @export
 pub_meta <- function(fetch_args = fetch_args_list()) {
   warn_v4_sunset("pub_meta")
-
   create_epidata_call("meta/", list()) %>%
     request_epidata(fetch_args = fetch_args, simplify = FALSE)
 }
-
 #' NIDSS dengue cases (Taiwan)
+#'
+#' @templateVar type historic
+#' @template deprecated-endpoint
 #' @description
 #' API docs: <https://cmu-delphi.github.io/delphi-epidata/api/nidss_dengue.html>
 #'
@@ -2833,7 +2740,7 @@ pub_meta <- function(fetch_args = fetch_args_list()) {
 #'   See [Taiwan's geographic codes](https://cmu-delphi.github.io/delphi-epidata/api/geographic_codes.html#nidss)
 #'   for details.
 #'
-#' @return [`tibble::tibble`]
+#' @inherit .epidatr_shared_params return
 #' @inheritSection .epidatr_shared_params See also
 #' @keywords endpoint
 #' @export
@@ -2843,12 +2750,9 @@ pub_nidss_dengue <- function(
   fetch_args = fetch_args_list()
 ) {
   note_frozen_endpoint("pub_nidss_dengue")
-
   epiweeks <- get_wildcard_equivalent_dates(epiweeks, "week")
-
   assert_character_param("locations", locations)
-  epiweeks <- validate_timeset_input("epiweeks", epiweeks)
-
+  epiweeks <- validate_timeset_input("epiweeks", epiweeks, granularity = "week")
   create_epidata_call(
     "nidss_dengue/",
     list(locations = locations, epiweeks = epiweeks),
@@ -2860,8 +2764,10 @@ pub_nidss_dengue <- function(
   ) %>%
     fetch(fetch_args = fetch_args)
 }
-
 #' NIDSS flu doctor visits (Taiwan)
+#'
+#' @templateVar type historic
+#' @template deprecated-endpoint
 #' @description
 #' API docs: <https://cmu-delphi.github.io/delphi-epidata/api/nidss_flu.html>
 #'
@@ -2877,7 +2783,7 @@ pub_nidss_dengue <- function(
 #' @param regions character. List of regions to fetch.
 #'   See [Taiwan's geographic codes](https://cmu-delphi.github.io/delphi-epidata/api/geographic_codes.html#nidss)
 #'   for details.
-#' @return [`tibble::tibble`]
+#' @inherit .epidatr_shared_params return
 #'
 #' @inheritSection .epidatr_shared_params Data Versioning
 #'
@@ -2894,18 +2800,12 @@ pub_nidss_flu <- function(
 ) {
   rlang::check_dots_empty()
   note_frozen_endpoint("pub_nidss_flu")
-
   epiweeks <- get_wildcard_equivalent_dates(epiweeks, "week")
-
   assert_character_param("regions", regions)
-  epiweeks <- validate_timeset_input("epiweeks", epiweeks)
-  issues <- validate_timeset_input("issues", issues, required = FALSE)
+  epiweeks <- validate_timeset_input("epiweeks", epiweeks, granularity = "week")
+  issues <- validate_timeset_input("issues", issues, required = FALSE, granularity = "week")
   assert_integerish_param("lag", lag, len = 1, required = FALSE)
-
-  if (!is.null(issues) && !is.null(lag)) {
-    stop("`issues` and `lag` are mutually exclusive")
-  }
-
+  assert_exclusive(issues = issues, lag = lag)
   create_epidata_call(
     "nidss_flu/",
     list(
@@ -2926,9 +2826,10 @@ pub_nidss_flu <- function(
   ) %>%
     fetch(fetch_args = fetch_args)
 }
-
-
 #' CDC NoroSTAT norovirus outbreaks
+#'
+#' @templateVar type historic
+#' @template deprecated-endpoint
 #' @description
 #' This is point data only, and does not include minima or maxima.
 #'
@@ -2950,7 +2851,7 @@ pub_nidss_flu <- function(
 #' @param locations character. Locations to fetch. Only a specific list of
 #' full state names are permitted. See the `locations` column in the
 #' output of `pvt_meta_norostat()` for the allowed values.
-#' @return [`tibble::tibble`]
+#' @inherit .epidatr_shared_params return
 #' @inheritSection .epidatr_shared_params See also
 #' @keywords endpoint
 #' @export
@@ -2961,13 +2862,10 @@ pvt_norostat <- function(
   fetch_args = fetch_args_list()
 ) {
   note_frozen_endpoint("pvt_norostat")
-
   epiweeks <- get_wildcard_equivalent_dates(epiweeks, "week")
-
   assert_character_param("auth", auth, len = 1)
   assert_character_param("locations", locations, len = 1)
-  epiweeks <- validate_timeset_input("epiweeks", epiweeks)
-
+  epiweeks <- validate_timeset_input("epiweeks", epiweeks, granularity = "week")
   create_epidata_call(
     "norostat/",
     list(
@@ -2983,8 +2881,10 @@ pvt_norostat <- function(
   ) %>%
     fetch(fetch_args = fetch_args)
 }
-
 #' Delphi's ILI Nearby nowcasts
+#'
+#' @templateVar type historic
+#' @template deprecated-endpoint
 #' @description
 #' API docs: <https://cmu-delphi.github.io/delphi-epidata/api/nowcast.html>.
 #'
@@ -2998,7 +2898,7 @@ pvt_norostat <- function(
 #' pub_nowcast(locations = "ca", epiweeks = epirange(201201, 201301))
 #'
 #' @inheritParams .epidatr_shared_params
-#' @return [`tibble::tibble`]
+#' @inherit .epidatr_shared_params return
 #' @inheritSection .epidatr_shared_params See also
 #' @keywords endpoint
 #' @export
@@ -3008,12 +2908,9 @@ pub_nowcast <- function(
   fetch_args = fetch_args_list()
 ) {
   note_frozen_endpoint("pub_nowcast")
-
   epiweeks <- get_wildcard_equivalent_dates(epiweeks, "week")
-
   assert_character_param("locations", locations)
-  epiweeks <- validate_timeset_input("epiweeks", epiweeks)
-
+  epiweeks <- validate_timeset_input("epiweeks", epiweeks, granularity = "week")
   create_epidata_call(
     "nowcast/",
     list(locations = locations, epiweeks = epiweeks),
@@ -3026,8 +2923,10 @@ pub_nowcast <- function(
   ) %>%
     fetch(fetch_args = fetch_args)
 }
-
 #' PAHO dengue data (North and South America)
+#'
+#' @templateVar type historic
+#' @template deprecated-endpoint
 #' @description
 #' API docs: <https://cmu-delphi.github.io/delphi-epidata/api/paho_dengue.html>
 #'
@@ -3039,7 +2938,7 @@ pub_nowcast <- function(
 #' @param regions character. List of regions to fetch.
 #'   See [Americas' geographic codes](https://cmu-delphi.github.io/delphi-epidata/api/geographic_codes.html#countries-and-territories-in-the-americas) # nolint
 #'   for details.
-#' @return [`tibble::tibble`]
+#' @inherit .epidatr_shared_params return
 #'
 #' @inheritSection .epidatr_shared_params Data Versioning
 #'
@@ -3056,14 +2955,12 @@ pub_paho_dengue <- function(
 ) {
   rlang::check_dots_empty()
   note_frozen_endpoint("pub_paho_dengue")
-
   epiweeks <- get_wildcard_equivalent_dates(epiweeks, "week")
-
   assert_character_param("regions", regions)
-  epiweeks <- validate_timeset_input("epiweeks", epiweeks)
-  issues <- validate_timeset_input("issues", issues, required = FALSE)
+  epiweeks <- validate_timeset_input("epiweeks", epiweeks, granularity = "week")
+  issues <- validate_timeset_input("issues", issues, required = FALSE, granularity = "week")
   assert_integerish_param("lag", lag, len = 1, required = FALSE)
-
+  assert_exclusive(issues = issues, lag = lag)
   create_epidata_call(
     "paho_dengue/",
     list(
@@ -3088,9 +2985,9 @@ pub_paho_dengue <- function(
   ) %>%
     fetch(fetch_args = fetch_args)
 }
-
 #' Quidel COVID-19 and influenza testing data
-#' @template v4-sunset
+#' @templateVar type migrating
+#' @template deprecated-endpoint
 #' @description
 #' API docs: <https://cmu-delphi.github.io/delphi-epidata/api/quidel.html>
 #'
@@ -3109,7 +3006,7 @@ pub_paho_dengue <- function(
 #' @param locations character. List of locations to fetch.
 #'   See [HHS regions' codes](https://cmu-delphi.github.io/delphi-epidata/api/geographic_codes.html#hhs-regions)
 #'   for details.
-#' @return [`tibble::tibble`]
+#' @inherit .epidatr_shared_params return
 #' @inheritSection .epidatr_shared_params See also
 #' @keywords endpoint
 #' @export
@@ -3120,13 +3017,10 @@ pvt_quidel <- function(
   fetch_args = fetch_args_list()
 ) {
   warn_v4_sunset("pvt_quidel")
-
   epiweeks <- get_wildcard_equivalent_dates(epiweeks, "week")
-
   assert_character_param("auth", auth, len = 1)
   assert_character_param("locations", locations)
-  epiweeks <- validate_timeset_input("epiweeks", epiweeks)
-
+  epiweeks <- validate_timeset_input("epiweeks", epiweeks, granularity = "week")
   create_epidata_call(
     "quidel/",
     list(
@@ -3142,8 +3036,10 @@ pvt_quidel <- function(
   ) %>%
     fetch(fetch_args = fetch_args)
 }
-
 #' Influenza and dengue digital surveillance sensors
+#'
+#' @templateVar type historic
+#' @template deprecated-endpoint
 #' @description
 #' API docs: <https://cmu-delphi.github.io/delphi-epidata/api/sensors.html>
 #'
@@ -3175,7 +3071,7 @@ pvt_quidel <- function(
 #' @param locations character. List of locations to fetch.
 #'   See the codes of the [US regions and states](https://cmu-delphi.github.io/delphi-epidata/api/geographic_codes.html#us-regions-and-states) # nolint
 #'   for details.
-#' @return [`tibble::tibble`]
+#' @inherit .epidatr_shared_params return
 #' @inheritSection .epidatr_shared_params See also
 #' @keywords endpoint
 #' @export
@@ -3187,14 +3083,11 @@ pvt_sensors <- function(
   fetch_args = fetch_args_list()
 ) {
   note_frozen_endpoint("pvt_sensors")
-
   epiweeks <- get_wildcard_equivalent_dates(epiweeks, "week")
-
   assert_character_param("auth", auth, len = 1)
   assert_character_param("names", names)
   assert_character_param("locations", locations)
-  epiweeks <- validate_timeset_input("epiweeks", epiweeks)
-
+  epiweeks <- validate_timeset_input("epiweeks", epiweeks, granularity = "week")
   create_epidata_call(
     "sensors/",
     list(
@@ -3212,8 +3105,10 @@ pvt_sensors <- function(
   ) %>%
     fetch(fetch_args = fetch_args)
 }
-
 #' HealthTweets total and influenza-related tweets
+#'
+#' @templateVar type historic
+#' @template deprecated-endpoint
 #' @description
 #' API docs: <https://cmu-delphi.github.io/delphi-epidata/api/twitter.html>
 #'
@@ -3235,7 +3130,7 @@ pvt_sensors <- function(
 #' @param locations character. List of locations to fetch.
 #'   See the codes of the [US regions and states](https://cmu-delphi.github.io/delphi-epidata/api/geographic_codes.html#us-regions-and-states) # nolint
 #'   for details.
-#' @return [`tibble::tibble`]
+#' @inherit .epidatr_shared_params return
 #' @inheritSection .epidatr_shared_params See also
 #' @keywords endpoint
 #' @export
@@ -3249,8 +3144,8 @@ pvt_twitter <- function(
 ) {
   rlang::check_dots_empty()
   note_frozen_endpoint("pvt_twitter")
-
   time_type <- match.arg(time_type)
+  assert_time_type_matches("time_values", time_values, time_type)
   if (time_type == "day") {
     dates <- time_values
     epiweeks <- NULL
@@ -3260,14 +3155,12 @@ pvt_twitter <- function(
     epiweeks <- time_values
     epiweeks <- get_wildcard_equivalent_dates(epiweeks, "week")
   }
-
   assert_character_param("auth", auth, len = 1)
   assert_character_param("locations", locations)
   assert_character_param("time_type", time_type, len = 1)
   time_values <- validate_timeset_input("time_values", time_values)
   dates <- validate_timeset_input("dates", dates, required = FALSE)
-  epiweeks <- validate_timeset_input("epiweeks", epiweeks, required = FALSE)
-
+  epiweeks <- validate_timeset_input("epiweeks", epiweeks, required = FALSE, granularity = "week")
   time_field <- if (!is.null(dates)) {
     create_epidata_field_info("date", "date")
   } else {
@@ -3291,8 +3184,10 @@ pvt_twitter <- function(
   ) %>%
     fetch(fetch_args = fetch_args)
 }
-
 #' Wikipedia webpage counts by article
+#'
+#' @templateVar type historic
+#' @template deprecated-endpoint
 #' @description
 #' API docs: <https://cmu-delphi.github.io/delphi-epidata/api/wiki.html>
 #
@@ -3318,7 +3213,7 @@ pvt_twitter <- function(
 #'   for details.
 #' @param language string. Language to fetch.
 #' @param hours integer. Optionally, the hours to fetch.
-#' @return [`tibble::tibble`]
+#' @inherit .epidatr_shared_params return
 #' @inheritSection .epidatr_shared_params See also
 #' @keywords endpoint
 #' @export
@@ -3333,8 +3228,8 @@ pub_wiki <- function(
 ) {
   rlang::check_dots_empty()
   note_frozen_endpoint("pub_wiki")
-
   time_type <- match.arg(time_type)
+  assert_time_type_matches("time_values", time_values, time_type)
   if (time_type == "day") {
     dates <- time_values
     epiweeks <- NULL
@@ -3344,15 +3239,13 @@ pub_wiki <- function(
     epiweeks <- time_values
     epiweeks <- get_wildcard_equivalent_dates(epiweeks, "week")
   }
-
   assert_character_param("articles", articles)
   assert_character_param("time_type", time_type, len = 1)
   time_values <- validate_timeset_input("time_values", time_values)
   dates <- validate_timeset_input("dates", dates, required = FALSE)
-  epiweeks <- validate_timeset_input("epiweeks", epiweeks, required = FALSE)
+  epiweeks <- validate_timeset_input("epiweeks", epiweeks, required = FALSE, granularity = "week")
   assert_integerish_param("hours", hours, required = FALSE)
   assert_character_param("language", language, len = 1, required = FALSE)
-
   time_field <- if (!is.null(dates)) {
     create_epidata_field_info("date", "date")
   } else {

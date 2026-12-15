@@ -1,21 +1,21 @@
-# Live integration tests for the cast (v5) API endpoints.
-# Runs under `make test-live-cast` (sets EPIDATR_LIVE_TEST=TRUE).
+# Live integration tests for the V5 API endpoints.
+# Runs under `just test-live-cast` (sets EPIDATR_LIVE_TEST=TRUE).
 # Set EPIDATR_CAST_BASE_URL to point at a non-default server, e.g.:
-#   make test-live-cast cast_url=http://localhost:8005/epidata/v5/
+#   just test-live-cast --cast-url http://localhost:8005/epidata/v5/
 
+# nolint start: commas_linter.
 cast_queries <- tibble::tribble(
-  ~source, ~signal, ~geo_type,
-  "nssp", "pct_ed_visits_influenza", "state",
-  # TODO: Ignore county until row limits are in-place server side.
-  # "nssp",     "pct_ed_visits_influenza",         "county",
-  # TODO: Nhsn is currently without data.
-  # "nhsn",     "confirmed_admissions_flu_ew",         "state",
-  "pophive", "flu_pct_ed", "state",
-  "pophive", "flu_n_ed", "nation",
-  "nwss", "covid_avg_conc", "sewershed",
+  ~source   , ~signal                       , ~geo_type   ,
+  "nssp"    , "pct_ed_visits_influenza"     , "state"     ,
+  "nssp"    , "pct_ed_visits_influenza"     , "county"    ,
+  "nhsn"    , "confirmed_admissions_flu_ew" , "state"     ,
+  "pophive" , "flu_pct_ed"                  , "state"     ,
+  "pophive" , "flu_n_ed"                    , "nation"    ,
+  "nwss"    , "covid_avg_conc"              , "sewershed" ,
 )
+# nolint end
 
-test_that("cast versioning args reach the server (snapshot_date, report_time_query)", {
+test_that("V5 API versioning args reach the server (snapshot_date, report_time_query)", {
   skip_unless_live()
   fa <- live_cast_fetch_args()
   snap <- epidata_snapshot(
@@ -27,7 +27,8 @@ test_that("cast versioning args reach the server (snapshot_date, report_time_que
   )
   expect_gt(nrow(snap), 0)
   expect_s3_class(snap$report_time, "POSIXct")
-  expect_true(all(snap$report_time <= as.POSIXct("2025-01-01", tz = "UTC")))
+  # Report time bounds are whole days (cast-api#134), so compare by UTC date
+  expect_true(all(as.Date(snap$report_time, tz = "UTC") <= as.Date("2025-01-01")))
 
   arch_lt <- epidata_archive(
     source = "nssp",
@@ -38,7 +39,7 @@ test_that("cast versioning args reach the server (snapshot_date, report_time_que
   )
   expect_gt(nrow(arch_lt), 0)
   expect_s3_class(arch_lt$report_time, "POSIXct")
-  expect_true(all(arch_lt$report_time < as.POSIXct("2025-06-01", tz = "UTC")))
+  expect_true(all(as.Date(arch_lt$report_time, tz = "UTC") < as.Date("2025-06-01")))
 
   one_day <- as.Date(max(arch_lt$report_time), tz = "UTC")
   arch_eq <- epidata_archive(
@@ -60,11 +61,11 @@ test_that("cast versioning args reach the server (snapshot_date, report_time_que
     fetch_args = fa
   )
   expect_gt(nrow(arch_range), 0)
-  expect_true(all(arch_range$report_time >= as.POSIXct("2025-01-01", tz = "UTC")))
-  expect_true(all(arch_range$report_time <= as.POSIXct("2025-06-01", tz = "UTC")))
+  expect_true(all(as.Date(arch_range$report_time, tz = "UTC") >= as.Date("2025-01-01")))
+  expect_true(all(as.Date(arch_range$report_time, tz = "UTC") <= as.Date("2025-06-01")))
 })
 
-test_that("epidata_meta returns signals + geo_types for each cast source", {
+test_that("epidata_meta returns signals + geo_types for each V5 API source", {
   skip_unless_live()
   fa <- live_cast_fetch_args()
   for (src in unique(cast_queries$source)) {

@@ -53,13 +53,13 @@ epirange <- function(from, to) {
   }
 
   if (nchar(from) != nchar(to)) {
-    stop(paste0(
-      "EpiRange error, from (",
-      from,
-      ") and to (",
-      to,
-      ") must be the same format"
-    ))
+    cli::cli_abort(
+      c(
+        "{.arg from} and {.arg to} must be the same format.",
+        "x" = "{.arg from} is {from} and {.arg to} is {to}."
+      ),
+      class = "epidatr__epirange_format_mismatch"
+    )
   }
 
   if (to < from) {
@@ -131,7 +131,7 @@ print.EpiRange <- function(x, ...) {
 #' - Date strings or integers: Strings or integers in the format YYYYMMDD.
 #' - Epiweeks: Strings or integers in the format YYYYWW, where WW is the epiweek
 #'   number.
-#' - EpiRanges: A range returned by `epirange()`, or a list of multiple ranges.
+#' - EpiRanges: A range returned by `epirange()`.
 #' - Wildcard: The string `"*"`, which requests all available time values.
 #'
 #' Refer to the specific endpoint documentation for guidance on using dates vs
@@ -139,6 +139,30 @@ print.EpiRange <- function(x, ...) {
 #' used) endpoints may not accept the `"*"` wildcard, but this can be simulated
 #' with a large `epirange()`.
 #'
+#' @examples
+#' # A single day, as a Date, an integer, or a string (all mean 2021-03-04)
+#' as.Date("2021-03-04")
+#' 20210304
+#' "20210304"
+#'
+#' # Several days: a vector of dates
+#' as.Date(c("2021-03-04", "2021-03-06"))
+#'
+#' # Every day from 2021-03-01 to 2021-03-07, inclusive
+#' epirange(20210301, 20210307)
+#'
+#' # A single epiweek (week 9 of 2021), and a vector of epiweeks
+#' 202109
+#' c(202109, 202111)
+#'
+#' # Epiweeks 9 through 12 of 2021, inclusive
+#' epirange(202109, 202112)
+#'
+#' # All available times (not accepted by every endpoint)
+#' "*"
+#'
+#' # Use one kind (days or weeks) per parameter; most endpoints accept only one.
+#' # To convert dates to epiweeks, use `MMWRweek::MMWRweek()`.
 #' @name timeset
 NULL
 
@@ -215,9 +239,7 @@ parse_value <- function(
 
   if (is.null(value)) {
     return(value)
-  } else if (
-    info$type == "date" && !disable_date_parsing && !inherits(value, "Date")
-  ) {
+  } else if (info$type == "date" && !disable_date_parsing && !inherits(value, "Date")) {
     return(parse_api_date(value))
   } else if (
     info$type == "timestamp" &&
@@ -230,10 +252,8 @@ parse_value <- function(
       !disable_date_parsing &&
       !inherits(value, "POSIXt")
   ) {
-    return(parse_api_datetimetz(value))
-  } else if (
-    info$type == "epiweek" && !disable_date_parsing && !inherits(value, "Date")
-  ) {
+    return(parse_date_or_datetimetz(value))
+  } else if (info$type == "epiweek" && !disable_date_parsing && !inherits(value, "Date")) {
     return(parse_api_week(value, reference_week_day = reference_week_day))
   } else if (info$type == "bool") {
     return(as.logical(value))
@@ -254,7 +274,17 @@ parse_value <- function(
   } else if (info$type == "float") {
     return(as.double(value))
   } else if (info$type == "categorical") {
-    return(factor(value, levels = info$categories))
+    unknown <- setdiff(unique(value[!is.na(value)]), info$categories)
+    if (length(unknown) > 0) {
+      cli::cli_warn(
+        c(
+          "Unknown categorical {cli::qty(length(unknown))}value{?s} in {.field {info$name}}: {.val {unknown}}",
+          "i" = "Keeping them as extra factor levels"
+        ),
+        class = "epidatr__unknown_category"
+      )
+    }
+    return(factor(value, levels = c(info$categories, unknown)))
   } else if (info$type == "text") {
     # An all-NA JSON column arrives as logical; keep the promised type.
     return(as.character(value))
@@ -268,7 +298,8 @@ parse_data_frame <- function(
   df,
   disable_date_parsing = FALSE,
   reference_week_day = 1,
-  warn_missing_meta = TRUE
+  warn_missing_meta = TRUE,
+  warn_dropped_meta = FALSE
 ) {
   stopifnot(inherits(epidata_call, "epidata_call"))
   meta <- epidata_call$meta
@@ -287,6 +318,17 @@ parse_data_frame <- function(
         "i" = "Unspecified fields {missing_fields} may need to be manually converted to more appropriate classes"
       ),
       class = "epidatr__missing_meta_fields"
+    )
+  }
+
+  dropped_fields <- setdiff(meta_field_names, names(df))
+  if (warn_dropped_meta && nrow(df) > 0 && length(dropped_fields) != 0) {
+    cli::cli_warn(
+      c(
+        "Expected {cli::qty(length(dropped_fields))}field{?s} {.val {dropped_fields}} {?was/were} not in the response",
+        "i" = "The API may have changed, or `fields` may have excluded them"
+      ),
+      class = "epidatr__dropped_meta_fields"
     )
   }
 
@@ -344,11 +386,32 @@ parse_api_timestamp_to_datetime <- function(value) {
   as.POSIXct(as.numeric(value), origin = "1970-01-01")
 }
 
-#' Parses a cast-API UTC timestamp string (e.g. "2025-10-16T13:45:00Z") to a
-#' `POSIXct`
+#' Parses a V5 API UTC timestamp string to a `POSIXct`
+#'
+#' Accepts ISO 8601 (e.g. "2025-10-16T13:45:00Z") and the Postgres text form
+#' (e.g. "2025-10-16 13:45:00.123456+00"), with or without fractional seconds.
+#' Values with an offset other than UTC give `NA`.
 #' @keywords internal
 parse_api_datetimetz <- function(value) {
-  as.POSIXct(as.character(value), format = "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
+  value <- sub(" ", "T", as.character(value), fixed = TRUE)
+  value <- sub("(\\+00(:?00)?|Z)$", "Z", value)
+  as.POSIXct(value, format = "%Y-%m-%dT%H:%M:%OSZ", tz = "UTC")
+}
+
+#' Parses a V5 API report time, which is either a UTC timestamp or a bare
+#' date
+#'
+#' Timestamps go through [parse_api_datetimetz()] to a UTC `POSIXct`. Anything
+#' else (e.g. "2025-10-16" or "20251016") goes through `parse_api_date()` to a
+#' `Date`. The first non-missing value decides the parser for the whole vector.
+#' @keywords internal
+parse_date_or_datetimetz <- function(value) {
+  first <- value[match(FALSE, is.na(value))]
+  if (is.na(first) || !is.na(parse_api_datetimetz(first))) {
+    parse_api_datetimetz(value)
+  } else {
+    parse_api_date(value)
+  }
 }
 
 #' parse_api_week converts an integer to a date

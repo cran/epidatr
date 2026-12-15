@@ -12,3 +12,6 @@ testthat::local_mocked_bindings(
   note_frozen_endpoint = function(fn_name) invisible(NULL),
   .env = teardown_env()
 )
+
+# Don't let a developer's own access key leak into requests built by the tests.
+withr::local_envvar(DELPHI_EPIDATA_ACCESS_KEY = "", .local_envir = teardown_env())

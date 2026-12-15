@@ -16,11 +16,15 @@ test_that("endpoints reject unknown args via dots (pub_covidcast smoke)", {
 
 test_that("pub_covid_hosp_state_timeseries supports versioned queries", {
   epidata_call <- pub_covid_hosp_state_timeseries(
-    "ut", epirange(12340101, 34560101),
+    "ut",
+    epirange(12340101, 34560101),
     issues = 20220101,
     fetch_args = fetch_args_list(
       fields = c(
-        "state", "geocoded_state", "date", "issue",
+        "state",
+        "geocoded_state",
+        "date",
+        "issue",
         "previous_day_admission_influenza_confirmed",
         "previous_day_admission_influenza_confirmed_coverage"
       ),
@@ -33,11 +37,15 @@ test_that("pub_covid_hosp_state_timeseries supports versioned queries", {
   expect_no_match(epidata_call$request$url, "lag=")
 
   epidata_call <- pub_covid_hosp_state_timeseries(
-    "ut", epirange(12340101, 34560101),
+    "ut",
+    epirange(12340101, 34560101),
     as_of = 20220101,
     fetch_args = fetch_args_list(
       fields = c(
-        "state", "geocoded_state", "date", "issue",
+        "state",
+        "geocoded_state",
+        "date",
+        "issue",
         "previous_day_admission_influenza_confirmed",
         "previous_day_admission_influenza_confirmed_coverage"
       ),
@@ -51,14 +59,45 @@ test_that("pub_covid_hosp_state_timeseries supports versioned queries", {
 })
 
 test_that("nchs-mortality call fails if time_type not week", {
-  expect_error(pub_covidcast(
-    source = "nchs-mortality",
-    signals = "signal",
-    time_type = "day",
-    geo_type = "state",
-    time_values = "*",
-    geo_values = "*"
-  ), class = "epidatr__nchs_week_only")
+  expect_error(
+    pub_covidcast(
+      source = "nchs-mortality",
+      signals = "signal",
+      time_type = "day",
+      geo_type = "state",
+      time_values = "*",
+      geo_values = "*"
+    ),
+    class = "epidatr__nchs_week_only"
+  )
+})
+
+test_that("pub_covidcast checks time_values and issues against time_type (#286)", {
+  call <- function(source = "nssp", ...) {
+    pub_covidcast(
+      source = source,
+      signals = "pct_ed_visits_covid",
+      geo_type = "state",
+      fetch_args = fetch_args_list(dry_run = TRUE),
+      ...
+    )
+  }
+  # Dates with a weekly time_type used to return no data.
+  expect_error(
+    call(time_type = "week", time_values = epirange(20221001, 20240730)),
+    class = "epidatr__timeset_granularity_mismatch"
+  )
+  expect_error(
+    call(time_type = "week", time_values = epirange(202240, 202430), issues = epirange(20000101, 20240730)),
+    class = "epidatr__timeset_granularity_mismatch"
+  )
+  expect_error(
+    call("jhu-csse", time_type = "day", time_values = c(202401, 202402)),
+    class = "epidatr__timeset_granularity_mismatch"
+  )
+  expect_error(call(time_type = "epiweek", time_values = "*"), "epiweek")
+  expect_no_error(call(time_type = "week", time_values = epirange(202240, 202430), issues = "*"))
+  expect_no_error(call("jhu-csse", time_type = "day", time_values = "*"))
 })
 
 test_that("pub_covidcast catches missing args for args without defaults", {
@@ -143,15 +182,9 @@ test_that("epidata* and epidata_meta work as expected", {
   expect_equal(attr(res, "cast_source"), "nssp") # tag lets epidata_aux() recover source
   expect_equal(attr(res, "cast_kind"), "snapshot") # drives uniform vs as-of aux merge
 
-  # Test epidata_snapshot filtering
+  # geo_values and reference_time are filtered server-side, not locally
   res_filtered <- epidata_snapshot(source = "nssp", signals = "sig1", geo_type = "state", geo_values = "ca")
-  expect_equal(nrow(res_filtered), 1)
-
-  res_time_filtered <- epidata_snapshot(
-    source = "nssp", signals = "sig1", geo_type = "state",
-    reference_time = as.Date("2024-01-01")
-  )
-  expect_equal(nrow(res_time_filtered), 2)
+  expect_equal(nrow(res_filtered), 2)
 
   # Test EpiRange mapping in report_time
   res_range <- epidata_archive(
@@ -184,18 +217,118 @@ test_that("epidata* and epidata_meta work as expected", {
   )
   expect_match(call_as_of_wildcard$request$url, "archive/")
   expect_no_match(call_as_of_wildcard$request$url, "snapshot_date=")
-
-  # Test reference_time = epirange(...) mapping in epidata_snapshot
-  res_time_range <- epidata_snapshot(
-    source = "nssp",
-    signals = "sig1",
-    geo_type = "state",
-    reference_time = epirange("2024-01-01", "2024-01-01")
-  )
-  expect_equal(nrow(res_time_range), 2)
 })
 
-test_that("fetch_args_list(limit=) is forwarded to the cast-API request and validated", {
+test_that("geo_values and reference_time are sent as V5 API query params", {
+  fa <- fetch_args_list(dry_run = TRUE)
+  for (f in list(epidata_snapshot, epidata_archive)) {
+    url <- f(
+      source = "nssp",
+      signals = "sig1",
+      geo_type = "state",
+      geo_values = c("ca", "fl"),
+      reference_time = epirange(20240101, 20240131),
+      fetch_args = fa
+    )$request$url
+    expect_match(url, "geo_value=ca%2Cfl", fixed = TRUE)
+    expect_match(url, "reference_times=2024-01-01%3A2024-01-31", fixed = TRUE)
+
+    url <- f(source = "nssp", signals = "sig1", geo_type = "state", fetch_args = fa)$request$url
+    expect_no_match(url, "geo_value=|reference_times=")
+  }
+})
+
+test_that("format_geo_values() accepts vectors, lists, and comma-joined strings", {
+  for (g in list("ca,fl", c("ca", "fl"), list("ca", "fl"))) {
+    expect_equal(format_geo_values(g), "ca,fl")
+  }
+  # Passed through as written; the API trims, lowercases, and drops empties
+  expect_equal(format_geo_values(list("CA, fl", "fl")), "CA, fl,fl")
+  # Optional: these all mean "no filter"
+  for (g in list("*", c("ca", " * "), "ca,*", NULL, character(0))) {
+    expect_null(format_geo_values(g))
+  }
+  expect_error(format_geo_values(NA_character_))
+  expect_error(format_geo_values(list(1, 2)))
+})
+
+test_that("format_time_filter() maps timesets onto the V5 API grammar", {
+  ref <- function(x) format_time_filter(x, "reference_time")
+  expect_null(ref("*"))
+  # No equality operator in the API: single dates become one-day ranges, OR'd
+  expect_equal(
+    ref(as.Date(c("2024-01-01", "2024-01-08", "2024-01-01"))),
+    "2024-01-01:2024-01-01,2024-01-08:2024-01-08"
+  )
+  expect_equal(ref(c("20240101", "20240102")), "2024-01-01:2024-01-01,2024-01-02:2024-01-02")
+  expect_equal(ref(epirange(20240101, 20240131)), "2024-01-01:2024-01-31")
+  # API grammar passes through, mixed with plain dates
+  expect_equal(
+    ref(c(">=2024-06-01", "2024-01-01:2024-03-31", "2024-01-01:", ":2024-03-31", "2024-05-05")),
+    ">=2024-06-01,2024-01-01:2024-03-31,2024-01-01:,:2024-03-31,2024-05-05:2024-05-05"
+  )
+  expect_equal(ref(c("<2024-01-01", "2024-02-01")), "<2024-01-01,2024-02-01:2024-02-01")
+  expect_error(ref("not-a-date"))
+  # Epiweeks cover whole weeks, Sunday to Saturday, so a range keeps its last
+  # week and a single week matches weekly data dated by the week's end.
+  expect_equal(ref(epirange(202401, 202405)), "2023-12-31:2024-02-03")
+  expect_equal(ref(202403), "2024-01-14:2024-01-20")
+  expect_equal(ref(c(202403, 202405)), "2024-01-14:2024-01-20,2024-01-28:2024-02-03")
+  expect_equal(ref("202403"), "2024-01-14:2024-01-20")
+})
+
+test_that("epiweek filters reach the request as whole weeks", {
+  fa <- fetch_args_list(dry_run = TRUE)
+  url <- function(call) utils::URLdecode(call$request$url)
+  snap <- epidata_snapshot("nssp", "sig1", geo_type = "state", reference_time = 202503, fetch_args = fa)
+  expect_match(url(snap), "reference_times=2025-01-12:2025-01-18", fixed = TRUE)
+  arch <- epidata_archive(
+    "nssp",
+    "sig1",
+    geo_type = "state",
+    reference_time = epirange(202501, 202504),
+    report_time = epirange(202352, 202404),
+    fetch_args = fa
+  )
+  expect_match(url(arch), "reference_times=2024-12-29:2025-01-25", fixed = TRUE)
+  expect_match(url(arch), "report_time_query=2023-12-24:2024-01-27", fixed = TRUE)
+})
+
+test_that("comma-joined signals and geo_types ignore empty items", {
+  fa <- fetch_args_list(dry_run = TRUE)
+  url <- function(call) utils::URLdecode(call$request$url)
+  snap <- epidata_snapshot("nssp", "sig1, sig2, ", geo_type = "state, ", fetch_args = fa)
+  expect_s3_class(snap, "epidata_call")
+  expect_match(url(snap), "signal=sig1,sig2&", fixed = TRUE)
+  arch <- epidata_archive("nssp", c("sig1", ""), geo_type = " state ", fetch_args = fa)
+  expect_match(url(arch), "signal=sig1&geo_type=state($|&)")
+  expect_error(
+    epidata_snapshot("nssp", " , ", geo_type = "state", fetch_args = fa),
+    class = "epidatr__empty_param"
+  )
+  expect_error(
+    epidata_archive("nssp", "sig1", geo_type = ",", fetch_args = fa),
+    class = "epidatr__empty_param"
+  )
+})
+
+test_that("an unusable snapshot_date is an error, not snapshot_date=NA", {
+  fa <- fetch_args_list(dry_run = TRUE)
+  for (bad in list("latest", "2025-01-01T00:00:00", "not-a-date")) {
+    expect_error(
+      epidata_snapshot("nssp", "sig1", geo_type = "state", snapshot_date = bad, fetch_args = fa),
+      class = "epidatr__invalid_version_query"
+    )
+  }
+  expect_error(
+    epidata_aux("nwss", snapshot_date = "2025-01-01T00:00:00", fetch_args = fa),
+    class = "epidatr__invalid_version_query"
+  )
+  # "latest" stays valid for epidata_aux()
+  expect_s3_class(epidata_aux("nwss", snapshot_date = "latest", fetch_args = fa), "epidata_call")
+})
+
+test_that("fetch_args_list(limit=) is forwarded to the V5 API request and validated", {
   fa <- fetch_args_list(limit = 100, dry_run = TRUE)
   calls <- list(
     epidata_snapshot(source = "nssp", signals = "sig1", geo_type = "state", fetch_args = fa),
@@ -203,11 +336,15 @@ test_that("fetch_args_list(limit=) is forwarded to the cast-API request and vali
     epidata_aux("nwss", fetch_args = fa),
     epidata(source = "nssp", signals = "sig1", geo_type = "state", fetch_args = fa)
   )
-  for (call in calls) expect_match(call$request$url, "limit=100")
+  for (call in calls) {
+    expect_match(call$request$url, "limit=100")
+  }
 
   # NULL (default) omits the param entirely
   no_limit <- epidata_snapshot(
-    source = "nssp", signals = "sig1", geo_type = "state",
+    source = "nssp",
+    signals = "sig1",
+    geo_type = "state",
     fetch_args = fetch_args_list(dry_run = TRUE)
   )
   expect_no_match(no_limit$request$url, "limit=")
@@ -216,7 +353,32 @@ test_that("fetch_args_list(limit=) is forwarded to the cast-API request and vali
   expect_error(fetch_args_list(limit = -2), class = "epidatr__invalid_limit")
 })
 
-test_that("limit warns when set on a non-cast (V4) endpoint and is silently ignored", {
+test_that("access_key warns when set on a V4 endpoint and is ignored", {
+  withr::local_options(rlib_warning_verbosity = "verbose")
+  expect_warning(
+    pub_covidcast(
+      source = "jhu-csse",
+      signals = "confirmed_7dav_incidence_prop",
+      time_type = "day",
+      geo_type = "state",
+      time_values = "*",
+      geo_values = "ca",
+      fetch_args = fetch_args_list(access_key = "cast_x", dry_run = TRUE)
+    ),
+    class = "epidatr__access_key_ignored"
+  )
+
+  expect_no_warning(
+    epidata_snapshot(
+      source = "nssp",
+      signals = "sig1",
+      geo_type = "state",
+      fetch_args = fetch_args_list(access_key = "cast_x", dry_run = TRUE)
+    )
+  )
+})
+
+test_that("limit warns when set on a V4 endpoint and is silently ignored", {
   expect_warning(
     pub_covidcast(
       source = "jhu-csse",
@@ -232,7 +394,9 @@ test_that("limit warns when set on a non-cast (V4) endpoint and is silently igno
 
   expect_no_warning(
     epidata_snapshot(
-      source = "nssp", signals = "sig1", geo_type = "state",
+      source = "nssp",
+      signals = "sig1",
+      geo_type = "state",
       fetch_args = fetch_args_list(limit = 100, dry_run = TRUE)
     )
   )
@@ -240,7 +404,9 @@ test_that("limit warns when set on a non-cast (V4) endpoint and is silently igno
 
 test_that("snapshot/archive/epidata send ... key filters server-side as extra_keys", {
   snap <- epidata_snapshot(
-    source = "nwss", signals = "sig1", geo_type = "county",
+    source = "nwss",
+    signals = "sig1",
+    geo_type = "county",
     pcr_target = c("sars-cov-2", "influenza"),
     fetch_args = fetch_args_list(dry_run = TRUE)
   )
@@ -249,7 +415,9 @@ test_that("snapshot/archive/epidata send ... key filters server-side as extra_ke
   expect_match(snap$request$url, "pcr_target%3Ainfluenza")
 
   arch <- epidata_archive(
-    source = "nwss", signals = "sig1", geo_type = "county",
+    source = "nwss",
+    signals = "sig1",
+    geo_type = "county",
     sample_index = "92012",
     fetch_args = fetch_args_list(dry_run = TRUE)
   )
@@ -258,7 +426,9 @@ test_that("snapshot/archive/epidata send ... key filters server-side as extra_ke
 
   # dispatcher forwards ... to the routed endpoint
   disp <- epidata(
-    source = "nwss", signals = "sig1", geo_type = "county",
+    source = "nwss",
+    signals = "sig1",
+    geo_type = "county",
     pcr_target = "sars-cov-2",
     fetch_args = fetch_args_list(dry_run = TRUE)
   )
@@ -386,7 +556,9 @@ test_that("epidata_snapshot sends multiple signals comma-joined in a single requ
 test_that("epidata_snapshot/epidata_archive dry_run returns one call per geo_type, signals comma-joined", {
   # multiple signals, single geo_type: one call, signals comma-joined
   single <- epidata_snapshot(
-    source = "nssp", signals = c("sig1", "sig2"), geo_type = "state",
+    source = "nssp",
+    signals = c("sig1", "sig2"),
+    geo_type = "state",
     fetch_args = fetch_args_list(dry_run = TRUE)
   )
   expect_s3_class(single, "epidata_call")
@@ -394,7 +566,9 @@ test_that("epidata_snapshot/epidata_archive dry_run returns one call per geo_typ
 
   # multiple geo_types: one call per geo_type, each with all signals comma-joined
   calls <- epidata_snapshot(
-    source = "nssp", signals = c("sig1", "sig2"), geo_type = c("state", "nation"),
+    source = "nssp",
+    signals = c("sig1", "sig2"),
+    geo_type = c("state", "nation"),
     fetch_args = fetch_args_list(dry_run = TRUE)
   )
   expect_type(calls, "list")
@@ -406,7 +580,9 @@ test_that("epidata_snapshot/epidata_archive dry_run returns one call per geo_typ
   expect_match(calls[[2]]$request$url, "geo_type=nation")
 
   arch_calls <- epidata_archive(
-    source = "nssp", signals = c("sig1", "sig2"), geo_type = c("state", "nation"),
+    source = "nssp",
+    signals = c("sig1", "sig2"),
+    geo_type = c("state", "nation"),
     fetch_args = fetch_args_list(dry_run = TRUE)
   )
   expect_type(arch_calls, "list")
@@ -415,14 +591,18 @@ test_that("epidata_snapshot/epidata_archive dry_run returns one call per geo_typ
 
 test_that("epidata_snapshot splits comma-joined geo_type strings but keeps signals comma-joined", {
   calls <- epidata_snapshot(
-    source = "nssp", signals = "sig1,sig2", geo_type = "state",
+    source = "nssp",
+    signals = "sig1,sig2",
+    geo_type = "state",
     fetch_args = fetch_args_list(dry_run = TRUE)
   )
   expect_s3_class(calls, "epidata_call")
   expect_match(calls$request$url, "signal=sig1%2Csig2")
 
   arch_calls <- epidata_archive(
-    source = "nssp", signals = "sig1,sig2", geo_type = "state,nation",
+    source = "nssp",
+    signals = "sig1,sig2",
+    geo_type = "state,nation",
     fetch_args = fetch_args_list(dry_run = TRUE)
   )
   expect_length(arch_calls, 2)
@@ -488,10 +668,13 @@ test_that("epidata_snapshot errors on invalid signal via epidata_meta", {
 
 test_that("epidata_snapshot warns generically on a valid-but-empty query", {
   meta_json <- jsonlite::toJSON(
-    list(nssp = list(
-      signals = c("sig1"), geo_types = c("state"),
-      reference_time_range = list(first = "2020-01-01", latest = "2024-01-01")
-    )),
+    list(
+      nssp = list(
+        signals = c("sig1"),
+        geo_types = c("state"),
+        reference_time_range = list(first = "2020-01-01", latest = "2024-01-01")
+      )
+    ),
     auto_unbox = TRUE
   )
   handler <- function(req) {
@@ -509,23 +692,7 @@ test_that("epidata_snapshot warns generically on a valid-but-empty query", {
   })
 })
 
-test_that("epidata_snapshot warns on local-filter emptiness without ever calling epidata_meta", {
-  csv_data <- "signal,geo_value,reference_time,value\nsig1,ca,2024-01-01,1.0"
-  handler <- function(req) {
-    if (grepl("metadata/", req$url)) {
-      stop("metadata endpoint should not be requested when the server itself returned rows")
-    }
-    csv_data
-  }
-  with_mock_perform(handler, {
-    expect_warning(
-      epidata_snapshot(source = "nssp", signals = "sig1", geo_type = "state", geo_values = "zz"),
-      class = "epidatr__empty_result"
-    )
-  })
-})
-
-test_that("fetch_args_list(return_empty = TRUE) suppresses cast-API empty errors/warnings", {
+test_that("fetch_args_list(return_empty = TRUE) suppresses V5 API empty errors/warnings", {
   handler <- function(req) {
     if (grepl("metadata/", req$url)) {
       stop("metadata endpoint should not be requested when return_empty is TRUE")
@@ -535,7 +702,9 @@ test_that("fetch_args_list(return_empty = TRUE) suppresses cast-API empty errors
   with_mock_perform(handler, {
     expect_no_warning(
       res <- epidata_snapshot(
-        source = "nssp", signals = "sig1", geo_type = "state",
+        source = "nssp",
+        signals = "sig1",
+        geo_type = "state",
         fetch_args = fetch_args_list(return_empty = TRUE)
       )
     )
@@ -694,7 +863,7 @@ test_that("epidata_aux merge is version-aware: archive per-row vs snapshot unifo
   )
   attr(archive, "cast_source") <- "nwss"
   attr(archive, "cast_kind") <- "archive"
-  out <- epidata_aux(archive)
+  expect_warning(out <- epidata_aux(archive), class = "epidatr__epidata__aux_unmatched")
   # 01-15 predates aux -> NA; 03-01 -> 02-01 (not newer 05-01); 06-01 -> 300;
   # ny 03-01 -> 01-01 (not newer 04-01); tx key absent -> NA
   expect_equal(out$population_served, c(NA, "100", "300", "350", NA))
@@ -734,7 +903,8 @@ test_that("epidata_aux infers multi-value key filters from the base (<= cap)", {
 
   base <- tibble::tibble(
     geo_value = c("ca", "ny"), # two distinct values, under the cap -> both pinned
-    report_time = as.POSIXct(c("2024-03-01", "2024-03-01"), tz = "UTC"), value = 1:2
+    report_time = as.POSIXct(c("2024-03-01", "2024-03-01"), tz = "UTC"),
+    value = 1:2
   )
   attr(base, "cast_source") <- "nwss"
   attr(base, "cast_kind") <- "snapshot"
@@ -754,8 +924,10 @@ test_that("epidata_aux connected path: validation, empty base, dry_run cap/forwa
 
   # empty base returns unchanged without any fetch
   empty <- tag(tibble::tibble(
-    geo_value = character(), reference_time = as.Date(character()),
-    report_time = as.POSIXct(character(), tz = "UTC"), value = numeric()
+    geo_value = character(),
+    reference_time = as.Date(character()),
+    report_time = as.POSIXct(character(), tz = "UTC"),
+    value = numeric()
   ))
   expect_identical(epidata_aux(empty), empty)
 
@@ -764,8 +936,10 @@ test_that("epidata_aux connected path: validation, empty base, dry_run cap/forwa
   # report_time is a full timestamp and the API supports an exact "<=" bound.
   # No schema fetch here (would fail unmocked).
   base <- tag(tibble::tibble(
-    geo_value = "ca", reference_time = as.Date("2024-01-01"),
-    report_time = as.POSIXct(c("2024-01-10", "2024-05-20"), tz = "UTC"), value = c(1, 2)
+    geo_value = "ca",
+    reference_time = as.Date("2024-01-01"),
+    report_time = as.POSIXct(c("2024-01-10", "2024-05-20"), tz = "UTC"),
+    value = c(1, 2)
   ))
   call <- epidata_aux(base, pcr_target = "x", fetch_args = fetch_args_list(dry_run = TRUE))
   expect_s3_class(call, "epidata_call")
@@ -796,8 +970,10 @@ test_that("epidata_aux connected path: validation, empty base, dry_run cap/forwa
   expect_error(
     epidata_aux(
       tag(tibble::tibble(
-        geo_value = "ca", reference_time = as.Date("2024-01-01"),
-        report_time = as.Date("2024-02-01"), value = 1
+        geo_value = "ca",
+        reference_time = as.Date("2024-01-01"),
+        report_time = as.Date("2024-02-01"),
+        value = 1
       )),
       columns = "population_served" # drops the reference_time key
     ),
@@ -811,13 +987,45 @@ test_that("disable_missing_meta_warning suppresses the unspecified-fields warnin
     .package = "httr2"
   )
   call <- create_epidata_call(
-    "aux_data/", list(source = "nwss"),
+    "aux_data/",
+    list(source = "nwss"),
     meta = list(
       create_epidata_field_info("report_time", "date"),
       create_epidata_field_info("geo_value", "text")
     ),
-    api_version = "cast", response_format = "csv"
+    api_version = "cast",
+    response_format = "csv"
   )
   expect_warning(fetch(call, fetch_args_list()), class = "epidatr__missing_meta_fields")
   expect_no_warning(fetch(call, fetch_args_list(disable_missing_meta_warning = TRUE)))
+})
+
+test_that("comma-joined signals and geo_types are trimmed of whitespace (#407)", {
+  urls <- function(x) {
+    if (inherits(x, "epidata_call")) {
+      x <- list(x)
+    }
+    vapply(x, function(z) z$request$url, character(1))
+  }
+  snap <- epidata_snapshot(
+    "nssp",
+    "sig1, sig2",
+    "state, nation",
+    fetch_args = fetch_args_list(dry_run = TRUE)
+  )
+  expect_equal(
+    urls(snap),
+    c(
+      "https://delphi.cmu.edu/epidata/v5/snapshot/?source=nssp&signal=sig1%2Csig2&geo_type=state",
+      "https://delphi.cmu.edu/epidata/v5/snapshot/?source=nssp&signal=sig1%2Csig2&geo_type=nation"
+    )
+  )
+  arch <- epidata_archive(
+    "nssp",
+    " sig1 ,sig2 ",
+    "state",
+    fetch_args = fetch_args_list(dry_run = TRUE)
+  )
+  expect_no_match(urls(arch), "%20", fixed = TRUE)
+  expect_match(urls(arch), "signal=sig1%2Csig2", fixed = TRUE)
 })

@@ -20,18 +20,19 @@
 #'   interest.
 #'
 #' @examplesIf curl::has_internet() && Sys.getenv("DELPHI_EPIDATA_KEY") != ""
-#' library(magrittr)
-#'
-#' call <- pub_covidcast(
-#'   source = "jhu-csse",
-#'   signals = "confirmed_7dav_incidence_prop",
-#'   time_type = "day",
+#' # Build the request without sending it
+#' call <- epidata_snapshot(
+#'   source = "nssp",
+#'   signals = "pct_ed_visits_influenza",
 #'   geo_type = "state",
-#'   time_values = epirange(20200601, 20200801),
-#'   geo_values = c("ca", "fl"),
+#'   geo_values = c("pa", "ca"),
+#'   reference_time = epirange("2024-12-01", "2024-12-31"),
 #'   fetch_args = fetch_args_list(dry_run = TRUE)
 #' )
-#' call %>% fetch()
+#' call
+#'
+#' # Send it and get the data
+#' fetch(call)
 #'
 #' @param endpoint the epidata endpoint to call
 #' @param params the parameters to pass to the epidata endpoint
@@ -115,7 +116,7 @@ extra_arguments <- function(epidata_call, format_type, fields) {
   stopifnot(is.null(fields) || is.character(fields))
 
   extra_params <- list()
-  # The cast API rejects unknown query params (`extra_forbidden`); response
+  # The V5 API rejects unknown query params (`extra_forbidden`); response
   # format is determined by the endpoint, and `fields` isn't supported.
   if (epidata_call$api_version != "cast") {
     if (format_type != "classic") {
@@ -137,8 +138,14 @@ print.epidata_call <- function(x, ...) {
   cli::cli_h1("<epidata_call> object:")
   cli::cli_bullets(c(
     "*" = "Pipe this object into `fetch()` to actually fetch the data",
-    "*" = paste0("Request URL: ", x$request$url)
+    "*" = paste0("Request URL: ", redact_auth(x$request$url))
   ))
+}
+
+# Endpoint `auth` keys travel in the query string. Hide them wherever the URL
+# is shown so they don't end up in pasted output or notebooks.
+redact_auth <- function(url) {
+  sub("([?&]auth=)[^&]*", "\\1<redacted>", url)
 }
 
 #' Set custom API request parameters
@@ -153,11 +160,11 @@ print.epidata_call <- function(x, ...) {
 #'   `time_value` and `value` fields or `c("-direction")` to return everything
 #'   except the direction field
 #' @param disable_date_parsing disable automatic date parsing
-#' @param disable_data_frame_parsing disable automatic conversion to data frame;
-#'   this is only supported by endpoints that only support the 'classic' format
-#'   (non-tabular)
+#' @param disable_data_frame_parsing if `TRUE`, return the raw response
+#'   instead of a parsed tibble. V4 endpoints return a nested list. V5
+#'   endpoints still return a data frame, but with all columns as character.
 #' @param return_empty boolean that allows returning an empty tibble if there is
-#'   no data
+#'   no data. Truncated responses and API errors still raise an error.
 #' @param disable_missing_meta_warning if `TRUE`, suppress the warning emitted
 #'   when the response contains columns not declared as expected epidata fields.
 #'   Useful for endpoints/signals that intentionally return extra, untyped
@@ -175,12 +182,15 @@ print.epidata_call <- function(x, ...) {
 #' @param reference_week_day the day of the week to use as the reference day
 #'   when parsing epiweeks to dates (happens if `disable_date_parsing` is `FALSE`)
 #'   Defaults to 1 Sunday (the first day of the week).
-#' @param limit integer or `NULL`. cast-API only (`epidata_snapshot()`,
+#' @param limit integer or `NULL`. V5 API only (`epidata_snapshot()`,
 #'   `epidata_archive()`, `epidata_aux()`, `epidata()`): maximum number of rows
 #'   to return. `NULL` (default) or `-1` requests no limit. The underlying
 #'   query has no stable sort order, so `limit` does not guarantee the same
 #'   rows (or even the same count) across repeated calls; use it only to
 #'   preview or debug a query, never as a substitute for filtering.
+#' @param access_key string. V5 API only (`epidata_snapshot()`,
+#'   `epidata_archive()`, `epidata_aux()`, `epidata()`): access key of the format
+#'   "cast_..." used to access restricted sources and indicators.
 #' @return A `fetch_args` object containing all the specified options
 #' @export
 #' @aliases fetch_args
@@ -199,7 +209,8 @@ fetch_args_list <- function(
   format_type = lifecycle::deprecated(),
   refresh_cache = FALSE,
   reference_week_day = 1,
-  limit = NULL
+  limit = NULL,
+  access_key = NULL
 ) {
   # Deprecation warnings
   if (lifecycle::is_present(debug)) {
@@ -248,13 +259,16 @@ fetch_args_list <- function(
   assert_character(base_url, null.ok = TRUE, len = 1L, any.missing = FALSE)
   assert_logical(dry_run, null.ok = FALSE, len = 1L, any.missing = TRUE)
   assert_logical(refresh_cache, null.ok = FALSE, len = 1L, any.missing = FALSE)
-  assert_numeric(
+  assert_integerish(
     reference_week_day,
+    lower = 1,
+    upper = 7,
     null.ok = FALSE,
     len = 1L,
     any.missing = FALSE
   )
   assert_limit_param(limit)
+  assert_character(access_key, null.ok = TRUE, len = 1L, any.missing = FALSE)
 
   structure(
     list(
@@ -268,7 +282,8 @@ fetch_args_list <- function(
       dry_run = dry_run,
       refresh_cache = refresh_cache,
       reference_week_day = reference_week_day,
-      limit = limit
+      limit = limit,
+      access_key = access_key
     ),
     class = "fetch_args"
   )
@@ -281,18 +296,33 @@ print.fetch_args <- function(x, ...) {
   cli::cli_dl(x[attr(x, "names")])
 }
 
-#' Warn that `limit` has no effect outside the V5 cast-API endpoints
+#' Warn that `limit` has no effect outside the V5 API endpoints
 #' @keywords internal
 warn_limit_unsupported <- function(epidata_call, fetch_args) {
   if (is.null(fetch_args$limit) || identical(epidata_call$api_version, "cast")) {
     return(invisible())
   }
   cli::cli_warn(
-    "{.arg limit} is only supported by the V5 cast-API endpoints \\
+    "{.arg limit} is only supported by the V5 API endpoints \\
      ({.fn epidata_snapshot}, {.fn epidata_archive}, {.fn epidata_aux}, {.fn epidata}); ignored here.",
     .frequency = "regularly",
     .frequency_id = "epidatr.limit_ignored",
     class = "epidatr__limit_ignored"
+  )
+}
+
+#' Warn that `access_key` has no effect outside the V5 API endpoints
+#' @keywords internal
+warn_access_key_unsupported <- function(epidata_call, fetch_args) {
+  if (is.null(fetch_args$access_key) || identical(epidata_call$api_version, "cast")) {
+    return(invisible())
+  }
+  cli::cli_warn(
+    "{.arg access_key} is only supported by the V5 API endpoints \\
+     ({.fn epidata_snapshot}, {.fn epidata_archive}, {.fn epidata_aux}, {.fn epidata}); ignored here.",
+    .frequency = "regularly",
+    .frequency_id = "epidatr.access_key_ignored",
+    class = "epidatr__access_key_ignored"
   )
 }
 
@@ -313,6 +343,7 @@ fetch <- function(epidata_call, fetch_args = fetch_args_list()) {
   stopifnot(inherits(epidata_call, "epidata_call"))
   stopifnot(inherits(fetch_args, "fetch_args"))
   warn_limit_unsupported(epidata_call, fetch_args)
+  warn_access_key_unsupported(epidata_call, fetch_args)
 
   if (!is.null(fetch_args$base_url)) {
     epidata_call <- with_base_url(epidata_call, fetch_args$base_url)
@@ -324,47 +355,90 @@ fetch <- function(epidata_call, fetch_args = fetch_args_list()) {
 
   # If cacheable and the value is in cache, return the cached value.
   is_cachable <- check_is_cachable(epidata_call, fetch_args)
-  should_write_cache <- is_cachable ||
-    (fetch_args$refresh_cache && is_cache_enabled())
+  # refresh_cache skips the read but should only write what a later default
+  # call could legitimately read back, so apply the same guards (#388).
+  fetch_args_no_refresh <- fetch_args
+  fetch_args_no_refresh$refresh_cache <- FALSE
+  should_write_cache <- check_is_cachable(epidata_call, fetch_args_no_refresh)
 
+  recommended_key <- NULL
   if (should_write_cache) {
-    target <- request_url(epidata_call, "json", fetch_args$fields)
-    hashed <- openssl::md5(target)
+    hashed <- openssl::md5(cache_key(epidata_call, fetch_args))
+    # Get the key before the data. If the recommendations change in between,
+    # the stored key is old and the next read fetches again. In the other order,
+    # it would store old data under the new key.
+    recommended_key <- nowcast_recommended_key(epidata_call, fetch_args)
   }
 
   if (is_cachable) {
     check_for_cache_warnings(epidata_call, fetch_args)
 
     cached <- cache_environ$epidatr_cache$get(hashed)
-    if (!is.key_missing(cached)) {
-      return(cached[[1]])
+    if (!is.key_missing(cached) && identical(cached[[4]], recommended_key)) {
+      return(parse_fetched(epidata_call, cached[[1]], fetch_args))
     }
   }
 
-  # Otherwise fetch the data from the API.
-  runtime <- system.time({
-    response_content <- request_epidata(epidata_call, fetch_args)
+  # Otherwise fetch the data from the API. Time it by hand: system.time()
+  # prints "Timing stopped at" when an error passes through it.
+  start_time <- proc.time()
+  response_content <- request_epidata(
+    epidata_call,
+    fetch_args,
+    simplify = !fetch_args$disable_data_frame_parsing
+  )
+  runtime <- proc.time() - start_time
 
-    if (fetch_args$return_empty && length(response_content) == 0) {
-      fetched <- tibble::tibble()
-    } else {
-      fetched <- parse_data_frame(
-        epidata_call,
-        response_content,
-        fetch_args$disable_date_parsing,
-        fetch_args$reference_week_day,
-        warn_missing_meta = !isTRUE(fetch_args$disable_missing_meta_warning)
-      ) %>%
-        tibble::as_tibble()
-    }
-  })
-
-  # Add to cache if appropriate.
-  if (should_write_cache) {
-    cache_environ$epidatr_cache$set(hashed, list(fetched, Sys.time(), runtime))
+  # Add the unparsed response to the cache if appropriate. With return_empty,
+  # an API error response also comes back empty; don't store it, so a later
+  # default call still raises the error instead of reading back an empty
+  # result (#388).
+  empty_response <- fetch_args$return_empty && length(response_content) == 0
+  if (should_write_cache && !empty_response) {
+    cache_environ$epidatr_cache$set(hashed, list(response_content, Sys.time(), runtime, recommended_key))
   }
 
-  return(fetched)
+  if (empty_response) {
+    return(tibble::tibble())
+  }
+  parse_fetched(epidata_call, response_content, fetch_args)
+}
+
+#' Turn an API response into the tibble `fetch()` returns
+#'
+#' Runs on both fresh and cached responses, so parse settings never need to be
+#' part of the cache key.
+#' @keywords internal
+parse_fetched <- function(epidata_call, response_content, fetch_args) {
+  if (fetch_args$disable_data_frame_parsing) {
+    return(response_content)
+  }
+  parse_data_frame(
+    epidata_call,
+    response_content,
+    fetch_args$disable_date_parsing,
+    fetch_args$reference_week_day,
+    warn_missing_meta = !isTRUE(fetch_args$disable_missing_meta_warning),
+    warn_dropped_meta = !isTRUE(fetch_args$disable_missing_meta_warning) &&
+      is.null(fetch_args$fields) &&
+      identical(epidata_call$response_format, "classic")
+  ) %>%
+    tibble::as_tibble()
+}
+
+#' Cache key for an epidata call
+#'
+#' The cache stores the unparsed response, so the key is the request URL
+#' (which includes `fields`). The epidatr version and a format tag are a prefix,
+#' so entries from another version, or in an older stored format, are never read.
+#' @keywords internal
+cache_key <- function(epidata_call, fetch_args) {
+  paste0(
+    "epidatr",
+    as.character(utils::packageVersion("epidatr")),
+    ":v3:",
+    request_url(epidata_call, "json", fetch_args$fields)
+  )
 }
 
 #' Fetches the data.
@@ -387,6 +461,7 @@ request_epidata <- function(
   stopifnot(inherits(epidata_call, "epidata_call"))
   stopifnot(inherits(fetch_args, "fetch_args"))
   warn_limit_unsupported(epidata_call, fetch_args)
+  warn_access_key_unsupported(epidata_call, fetch_args)
 
   if (!is.null(fetch_args$base_url)) {
     epidata_call <- with_base_url(epidata_call, fetch_args$base_url)
@@ -400,7 +475,8 @@ request_epidata <- function(
     epidata_call,
     format_type = epidata_call$response_format,
     timeout_seconds = fetch_args$timeout_seconds,
-    fields = fetch_args$fields
+    fields = fetch_args$fields,
+    access_key = fetch_args$access_key
   )
 
   if (epidata_call$response_format == "csv") {
@@ -417,10 +493,26 @@ request_epidata <- function(
   }
 
   # JSON parsing (both "json" and "classic")
-  response_content <- httr2::resp_body_json(
-    res,
-    simplifyVector = simplify,
-    simplifyDataFrame = simplify
+  response_content <- tryCatch(
+    httr2::resp_body_json(
+      res,
+      simplifyVector = simplify,
+      simplifyDataFrame = simplify
+    ),
+    error = function(e) {
+      # The query string is dropped because it can hold the auth key.
+      url <- sub("\\?.*$", "", httr2::resp_url(res)) # nolint: object_usage_linter
+      msg <- conditionMessage(e) # nolint: object_usage_linter
+      cli::cli_abort(
+        c(
+          "The API response could not be parsed as JSON",
+          "i" = "Request: {.url {url}}",
+          "x" = "{msg}"
+        ),
+        class = "epidatr__unparseable_response",
+        parent = e
+      )
+    }
   )
 
   if (epidata_call$response_format == "json") {
@@ -428,7 +520,7 @@ request_epidata <- function(
   }
 
   # classic: JSON with result/message wrapper
-  check_epidata_result(response_content, allow_empty = fetch_args$return_empty)
+  check_epidata_result(response_content)
   return(response_content$epidata)
 }
 

@@ -11,11 +11,18 @@ pub_fluview_meta(fetch_args = fetch_args_list())
 to \code{fetch()}. See \code{fetch_args_list()} for details.}
 }
 \value{
-\code{\link[tibble:tibble]{tibble::tibble}}
+A \code{\link[tibble:tibble]{tibble::tibble}} with one row per observation: one location at
+one time (and, for versioned data, one issue). The columns are the
+fields the endpoint returns; the API documentation linked at the top of
+the page describes what each one contains. The \code{fetch_args} argument
+controls the parsing, e.g. \code{fields} restricts the columns.
 }
 \description{
-This is a V4 endpoint. Starting in October 2026, it is tentatively
-deprecated in favor of the V5 API. The new API can be accessed via the
+\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}}
+
+This is a V3/V4 endpoint. \strong{As of September 22, 2026, the V3 and V4 APIs no
+longer receive new data.} They still serve the historical data they already
+have, but current data is only added to the V5 API, accessed via the
 \code{\link[=epidata_snapshot]{epidata_snapshot()}}, \code{\link[=epidata_archive]{epidata_archive()}}, and \code{\link[=epidata_meta]{epidata_meta()}} functions.
 For more details on the changes, refer to \code{vignette("migration-guide")},
 and visit the \href{https://cmu-delphi.github.io/delphi-epidata/api/v5_signals.html}{V5 signals documentation}
@@ -23,12 +30,6 @@ to see which sources are currently available.
 
 API docs: \url{https://cmu-delphi.github.io/delphi-epidata/api/fluview_meta.html}
 }
-\section{See also}{
-
-For example queries showing how to discover signals and build calls,
-see \code{vignette("signal-discovery", package = "epidatr")}.
-}
-
 \examples{
 \dontshow{if (curl::has_internet() && Sys.getenv("DELPHI_EPIDATA_KEY") != "") withAutoprint(\{ # examplesIf}
 
@@ -36,6 +37,6 @@ pub_fluview_meta()
 \dontshow{\}) # examplesIf}
 }
 \seealso{
-\code{\link[=pub_fluview]{pub_fluview()}}
+\code{\link[=pub_fluview]{pub_fluview()}}, \code{vignette("signal-discovery")}
 }
 \keyword{endpoint}

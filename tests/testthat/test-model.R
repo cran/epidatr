@@ -157,7 +157,7 @@ test_that("parse_api_timestamp_to_datetime works on timestamps", {
   expect_identical(parse_api_timestamp_to_datetime(NA), as.POSIXct(NA))
 })
 
-test_that("parse_api_datetimetz parses cast-API UTC timestamp strings", {
+test_that("parse_api_datetimetz parses V5 API UTC timestamp strings", {
   expect_equal(
     parse_api_datetimetz("2025-10-16T13:45:00Z"),
     as.POSIXct("2025-10-16 13:45:00", tz = "UTC")
@@ -169,13 +169,38 @@ test_that("parse_api_datetimetz parses cast-API UTC timestamp strings", {
   )
   # Missing values
   expect_equal(parse_api_datetimetz(NA), as.POSIXct(NA, tz = "UTC"))
+  # Fractional seconds and the Postgres text form
+  expected <- as.POSIXct("2025-10-16 13:45:00.5", tz = "UTC")
+  expect_equal(parse_api_datetimetz("2025-10-16T13:45:00.5Z"), expected)
+  expect_equal(parse_api_datetimetz("2025-10-16 13:45:00.5+00"), expected)
+  expect_equal(parse_api_datetimetz("2025-10-16 13:45:00.5+00:00"), expected)
+  # Bare dates and other offsets are not timestamps
+  expect_true(is.na(parse_api_datetimetz("2025-10-16")))
+  expect_true(is.na(parse_api_datetimetz("2025-10-16 13:45:00-05")))
+})
+
+test_that("parse_date_or_datetimetz picks the parser per response", {
+  # What the V5 API serves now: date-stamped releases at noon UTC and real
+  # pull times as-is
+  timestamps <- c(NA, "2025-10-03T12:00:00Z", "2025-10-16T13:45:00Z")
+  expected <- as.POSIXct(
+    c(NA, "2025-10-03 12:00:00", "2025-10-16 13:45:00"),
+    tz = "UTC"
+  )
+  expect_equal(parse_date_or_datetimetz(timestamps), expected)
+  # What it will serve once report_time is a date
+  expect_equal(
+    parse_date_or_datetimetz(c(NA, "2025-10-17")),
+    as.Date(c(NA, "2025-10-17"))
+  )
+  # Other formats parse_api_date supports
+  expect_equal(parse_date_or_datetimetz("20251017"), as.Date("2025-10-17"))
+  # All missing
+  expect_equal(parse_date_or_datetimetz(NA), as.POSIXct(NA, tz = "UTC"))
 
   # Wired up via the "datetimetz" field type
   info <- create_epidata_field_info("report_time", "datetimetz")
-  expect_equal(
-    parse_value(info, "2025-10-16T13:45:00Z"),
-    as.POSIXct("2025-10-16 13:45:00", tz = "UTC")
-  )
+  expect_equal(parse_value(info, timestamps), expected)
 })
 
 test_that("parse_api_week returns the expected day of the week", {
@@ -224,4 +249,25 @@ test_that("reformat_epirange works in basic cases", {
 
   result <- reformat_epirange(epirange("20200201", "20201031"), "day")
   expect_identical(result, epirange("20200201", "20201031"))
+})
+
+test_that("unknown categorical values warn and are kept", {
+  info <- create_epidata_field_info("geo_type", "categorical", categories = c("nation", "msa"))
+  expect_warning(res <- parse_value(info, c("msa", "hhs")), class = "epidatr__unknown_category")
+  expect_identical(as.character(res), c("msa", "hhs"))
+  expect_no_warning(parse_value(info, c("msa", NA)))
+})
+
+test_that("a promised column missing from the response warns when asked", {
+  call <- create_epidata_call(
+    "x/",
+    list(),
+    meta = list(
+      create_epidata_field_info("time_value", "int"),
+      create_epidata_field_info("value", "float")
+    )
+  )
+  df <- data.frame(time_value = 1)
+  expect_warning(parse_data_frame(call, df, warn_dropped_meta = TRUE), class = "epidatr__dropped_meta_fields")
+  expect_no_warning(parse_data_frame(call, df))
 })

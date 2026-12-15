@@ -19,7 +19,8 @@ fetch_args_list(
   format_type = lifecycle::deprecated(),
   refresh_cache = FALSE,
   reference_week_day = 1,
-  limit = NULL
+  limit = NULL,
+  access_key = NULL
 )
 }
 \arguments{
@@ -32,9 +33,9 @@ except the direction field}
 
 \item{disable_date_parsing}{disable automatic date parsing}
 
-\item{disable_data_frame_parsing}{disable automatic conversion to data frame;
-this is only supported by endpoints that only support the 'classic' format
-(non-tabular)}
+\item{disable_data_frame_parsing}{if \code{TRUE}, return the raw response
+instead of a parsed tibble. V4 endpoints return a nested list. V5
+endpoints still return a data frame, but with all columns as character.}
 
 \item{disable_missing_meta_warning}{if \code{TRUE}, suppress the warning emitted
 when the response contains columns not declared as expected epidata fields.
@@ -42,7 +43,7 @@ Useful for endpoints/signals that intentionally return extra, untyped
 columns.}
 
 \item{return_empty}{boolean that allows returning an empty tibble if there is
-no data}
+no data. Truncated responses and API errors still raise an error.}
 
 \item{timeout_seconds}{the maximum amount of time (in seconds) to wait for a
 response from the API server}
@@ -64,12 +65,16 @@ API, and update the cache, if it is enabled}
 when parsing epiweeks to dates (happens if \code{disable_date_parsing} is \code{FALSE})
 Defaults to 1 Sunday (the first day of the week).}
 
-\item{limit}{integer or \code{NULL}. cast-API only (\code{epidata_snapshot()},
+\item{limit}{integer or \code{NULL}. V5 API only (\code{epidata_snapshot()},
 \code{epidata_archive()}, \code{epidata_aux()}, \code{epidata()}): maximum number of rows
 to return. \code{NULL} (default) or \code{-1} requests no limit. The underlying
 query has no stable sort order, so \code{limit} does not guarantee the same
 rows (or even the same count) across repeated calls; use it only to
 preview or debug a query, never as a substitute for filtering.}
+
+\item{access_key}{string. V5 API only (\code{epidata_snapshot()},
+\code{epidata_archive()}, \code{epidata_aux()}, \code{epidata()}): access key of the format
+"cast_..." used to access restricted sources and indicators.}
 }
 \value{
 A \code{fetch_args} object containing all the specified options

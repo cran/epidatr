@@ -38,11 +38,13 @@ test_that("fetch surfaces http errors", {
   # FastAPI's own validation errors put a list of objects under "detail"
   # rather than a plain string; this must not itself crash while formatting.
   detail_body <- jsonlite::toJSON(
-    list(detail = list(list(
-      type = "literal_error",
-      loc = list("query", "source", 0),
-      msg = "Input should be 'nssp' or 'nwss'"
-    ))),
+    list(
+      detail = list(list(
+        type = "literal_error",
+        loc = list("query", "source", 0),
+        msg = "Input should be 'nssp' or 'nwss'"
+      ))
+    ),
     auto_unbox = TRUE
   )
   with_mocked_response(
@@ -53,6 +55,16 @@ test_that("fetch surfaces http errors", {
       class = "httr2_http_422"
     )
   )
+})
+
+test_that("classic envelope errors at HTTP 200 abort, including truncated results", {
+  for (result in c(-1, 2)) {
+    body <- sprintf('{"epidata": [{"a": 1}], "message": "oops", "result": %d}', result)
+    with_mocked_response(
+      body,
+      expect_error(pub_delphi(system = "ec", epiweek = 201501), class = "epidata_error")
+    )
+  }
 })
 
 test_that("fetch_args", {
@@ -67,7 +79,8 @@ test_that("fetch_args", {
       base_url = "https://example.com",
       dry_run = TRUE,
       refresh_cache = TRUE,
-      reference_week_day = 1
+      reference_week_day = 1,
+      access_key = "cast_test"
     ),
     style = "json2",
     cran = TRUE
@@ -101,6 +114,24 @@ test_that("fetch respects the fields parameter", {
 
   expect_equal(names(res), "value")
   expect_equal(res$value, 10)
+})
+
+test_that("disable_data_frame_parsing returns raw data", {
+  raw <- fetch_args_list(disable_data_frame_parsing = TRUE)
+  specs <- fixture_specs()
+
+  classic <- replay_fixture(specs[[1]], raw) # classic-covidcast.json
+  expect_false(is.data.frame(classic))
+
+  cast <- specs[[4]] # cast-snapshot.csv
+  cast$call <- function(fa) {
+    epidata_snapshot("nssp", "pct_ed_visits_influenza", "nation", fetch_args = fa)
+  }
+  # Still unparsed strings
+  expect_equal(
+    head(replay_fixture(cast, raw)$reference_time, 5),
+    paste0("2022-10-", c("01", "08", "15", "22", "29"))
+  )
 })
 
 test_that("fetch non-classic passes along api warnings", {
@@ -241,4 +272,52 @@ test_that("fetch_args_list triggers deprecation warnings for debug and format_ty
     fetch_args_list(format_type = "json"),
     "The `format_type` argument is now managed internally"
   )
+})
+
+test_that("fetch_args_list rejects an out-of-range reference_week_day", {
+  for (bad in list(0, 8, 2.5, Inf)) {
+    expect_error(fetch_args_list(reference_week_day = bad))
+  }
+  expect_no_error(fetch_args_list(reference_week_day = 7))
+})
+
+test_that("fetch_args_list validates access_key", {
+  for (bad in list(1, TRUE, c("cast_a", "cast_b"), character(0))) {
+    expect_error(fetch_args_list(access_key = bad))
+  }
+  expect_null(fetch_args_list()$access_key)
+  expect_identical(fetch_args_list(access_key = "cast_x")$access_key, "cast_x")
+})
+
+test_that("a failed fetch prints no stray timing line", {
+  local_mocked_bindings(request_epidata = function(...) stop("boom"))
+  call <- epidata_snapshot(
+    "nssp",
+    "sig1",
+    geo_type = "state",
+    fetch_args = fetch_args_list(dry_run = TRUE)
+  )
+  # system.time() reports an interrupted timing as a message
+  msgs <- capture.output(expect_error(fetch(call), "boom"), type = "message")
+  expect_false(any(grepl("Timing stopped", msgs)))
+})
+
+test_that("print.epidata_call hides the endpoint auth key (#386)", {
+  expect_identical(
+    redact_auth("https://x/cdc/?auth=SECRET&locations=fl"),
+    "https://x/cdc/?auth=<redacted>&locations=fl"
+  )
+  expect_identical(redact_auth("https://x/a/?b=1&auth=SECRET"), "https://x/a/?b=1&auth=<redacted>")
+  expect_identical(redact_auth("https://x/a/?author=me"), "https://x/a/?author=me")
+  call <- pvt_cdc(
+    auth = "SECRETKEY",
+    locations = "fl",
+    epiweeks = epirange(201501, 201601),
+    fetch_args = fetch_args_list(dry_run = TRUE)
+  )
+  out <- paste(cli::cli_fmt(print(call)), collapse = "\n")
+  expect_false(grepl("SECRETKEY", out, fixed = TRUE))
+  expect_match(out, "auth=<redacted>", fixed = TRUE)
+  # The request itself still carries the key.
+  expect_match(call$request$url, "auth=SECRETKEY", fixed = TRUE)
 })
